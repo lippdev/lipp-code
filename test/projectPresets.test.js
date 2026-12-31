@@ -45,95 +45,19 @@ test("overlapping presets use exact keys even when two folders have the same nam
   assert.equal(normalizePresets({ active: "deleted", presets: [null, { id: "all" }] }).active, "all");
 });
 
-test("full app creates, searches, persists, edits and removes presets without changing the route", async t => {
+test("a previously selected preset stays saved without filtering the sidebar", async t => {
   const storage = createFakeChromeStorage();
   const presetStore = createPresetStore(storage.area, storage.onChanged);
-  const dom = createDom("/env1/w1", sidebarHtml({ currentKey: "env1:w1" }));
-  const doc = dom.window.document;
+  const previous = { active: "work", presets: [{ id: "work", name: "Work", projects: [api] }] };
+  await presetStore.save(previous);
+  const dom = createDom("/env1/a1", sidebarHtml());
   const { app } = createApp(dom, storage, { presetStore });
   t.after(() => { app.stop(); dom.window.close(); });
   await app.start();
-  const route = dom.window.location.href;
-  const find = label => doc.querySelector(`#lipp-presets [aria-label="${label}"]`);
-  const open = () => doc.querySelector(".lp-trigger").click();
-  const flush = async () => { await settle(); app.watcher.flush(); };
-  const folder = key => doc.querySelector(`[data-sidebar-row="folder:${key}"]`).closest("li");
-  const fill = (label, value) => {
-    const field = find(label);
-    field.value = value;
-    field.dispatchEvent(new dom.window.Event("input"));
-  };
-  open();
-  find("Novo preset").click();
-  fill("Nome do preset", "Trabalho");
-  find("api").click();
-  fill("Buscar projetos", "notes");
-  assert.ok(find("api").closest("label").hidden);
-  find("notes").click();
-  find("Salvar e aplicar").click();
-  await flush();
-  assert.deepEqual((await presetStore.load()).presets[0].projects, [api, notes]);
-  assert.ok(folder(web).hidden && !folder(api).hidden && !folder(notes).hidden);
-  assert.equal(dom.window.location.href, route);
-  doc.querySelector(".lp-clear").click();
-  await flush();
-  assert.ok(!folder(web).hidden);
-  open();
-  find("Editar Trabalho").click();
-  fill("Nome do preset", "Equipe");
-  find("notes").click();
-  find("Salvar e aplicar").click();
-  await flush();
-  assert.ok(folder(notes).hidden);
-  open();
-  find("Editar Equipe").click();
-  find("Excluir preset").click();
-  find("Confirmar exclusão").click();
-  await flush();
-  assert.deepEqual(await presetStore.load(), { active: "all", presets: [] });
-  assert.ok(!folder(notes).hidden);
-  assert.equal(doc.querySelectorAll("#lipp-project-filter").length, 1);
-});
-
-test("flat rows, shelves and a remounted sidebar follow the saved preset", async t => {
-  const storage = createFakeChromeStorage();
-  const presetStore = createPresetStore(storage.area, storage.onChanged);
-  await presetStore.save({ active: "a", presets: [{ id: "a", name: "Equipe", projects: ["API", "Web"] }] });
-  const dom = createDom("/", sidebarHtml({ folders: false }));
-  const doc = dom.window.document;
-  const { app } = createApp(dom, storage, { presetStore });
-  t.after(() => { app.stop(); dom.window.close(); });
-  await app.start();
-  for (let i = 0; i < 2; i++) {
-    assert.ok(doc.querySelector('[data-sidebar-row="shelf:settled"]').closest("li").hidden);
-    assert.ok(!doc.querySelector('[data-thread-item="env1:a1"]').hidden);
-    assert.equal(doc.querySelector(".lp-trigger").textContent, "Equipe");
-    doc.body.innerHTML = sidebarHtml({ folders: false });
-    app.watcher.flush();
-  }
-});
-
-test("missing projects can be cleared and screenshot mode conceals the active selection", async t => {
-  const storage = createFakeChromeStorage();
-  const presetStore = createPresetStore(storage.area, storage.onChanged);
-  await presetStore.save({ active: "absent", presets: [{ id: "absent", name: "Private", projects: ["gone"] }] });
-  const dom = createDom("/", sidebarHtml());
-  const doc = dom.window.document;
-  const { app } = createApp(dom, storage, { presetStore });
-  t.after(() => { app.stop(); dom.window.close(); });
-  await app.start();
-  assert.equal(doc.querySelector(".lp-note").hidden, false);
-  doc.querySelector(".lp-trigger").click();
-  assert.ok(doc.querySelector("#lipp-presets"));
-  await app.actions.setDemo(true);
-  app.watcher.flush();
-  assert.equal(doc.querySelector("#lipp-presets, #lipp-project-filter"), null);
-  assert.equal(doc.querySelector("[data-t3plus-filtered]"), null);
-  await app.actions.setDemo(false);
-  app.watcher.flush();
-  doc.querySelector(".lp-clear").click();
   await settle();
   app.watcher.flush();
-  assert.equal(doc.querySelector(".lp-note").hidden, true);
-  assert.equal(doc.querySelector("[data-t3plus-filtered]"), null);
+  const doc = dom.window.document;
+  assert.equal(doc.querySelector("#lipp-project-filter"), null);
+  assert.ok(!doc.querySelector('[data-thread-item="env2:n1"]').hidden);
+  assert.deepEqual(await presetStore.load(), previous);
 });

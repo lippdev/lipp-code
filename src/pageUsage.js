@@ -1,4 +1,4 @@
-import { limitInstance } from "./activeCodex.js";
+import { createCodexReader, limitInstance } from "./activeCodex.js";
 import { STORAGE_KEYS, T3_SELECTORS } from "./config.js";
 import { gravityGroup, dayKey, parseHomeFeedText, poolModel } from "./homeData.js";
 import { parseAmount } from "./usageRanges.js";
@@ -234,6 +234,7 @@ export function feedOf(record, now) {
 /** The usage record in extension storage, with the home feed's load() and readCache(). */
 export function createPageUsage({ area, now = () => Date.now() }) {
   const key = STORAGE_KEYS.pageUsage;
+  const codexReader = createCodexReader(area);
   const read = async () => {
     const value = (await area.get(key))?.[key];
     return isRecord(value) ? value : emptyRecord();
@@ -241,7 +242,11 @@ export function createPageUsage({ area, now = () => Date.now() }) {
   const load = async () => feedOf(await read(), now());
   let queue = Promise.resolve();
   return {
-    readCache: load,
+    codexReader,
+    async readCache() {
+      await codexReader.restore().catch(() => {});
+      return load();
+    },
     load,
     /** Saves a reading and returns the new feed. One at a time, each on top of what is stored (other tabs write too). */
     record(readings) {

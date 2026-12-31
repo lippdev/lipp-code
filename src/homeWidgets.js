@@ -1,5 +1,5 @@
 import { gravityGroup } from "./homeData.js";
-import { activeCodex, accountFeed, gravityFamily, gravityLimits } from "./activeCodex.js";
+import { createCodexReader, gravityFamily, gravityLimits } from "./activeCodex.js";
 import { T3PLUS } from "./config.js";
 import { createTooltip } from "./homeTooltip.js";
 import { createBuilder } from "./dom.js";
@@ -84,7 +84,7 @@ const fmtWhen = (ms, now) => {
  * graph of one pool for its section on T3's Limits page (usagePage.js); the
  * default is the home grid.
  */
-export function createHomeView(doc, { variant = "home", openUsage = null } = {}) {
+export function createHomeView(doc, { variant = "home", openUsage = null, codexReader = createCodexReader() } = {}) {
   const h = createBuilder(doc);
   const svgEl = (tag, attrs = {}) => {
     const el = doc.createElementNS(SVG_NS, tag);
@@ -285,7 +285,7 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
     const first = feed?.source === "page" ? feed[`${kind}Series`]?.[0]?.t ?? now.getTime() : 0;
     const back = Math.min(3.5, Math.max(0.35, ((now.getTime() - first) / 86400000) * 1.05));
     const pool = poolModel(feed, kind, now.getTime(), { back, ahead: 3.5 });
-    if (!pool) return card(`pool t3plus-w-${kind}`, title, "gauge", null, [empty(kind === "codex" && feed?.unmatched ? "Open Usage → Limits to refresh the selected account." : feed ? "No limits reported." : "Waiting for the home feed…")]);
+    if (!pool) return card(`pool t3plus-w-${kind}`, title, "gauge", null, [empty(feed ? "No limits reported." : "Waiting for the home feed…")]);
     const color = POOL_COLORS[kind];
     const W = 300;
     const H = 72;
@@ -562,8 +562,8 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
     update(model) {
       const now = model.now ?? new Date();
       let feed = model.predictedResets === false && model.feed ? { ...model.feed, codexReset: null, claudeReset: null } : model.feed;
-      if (feed?.source === "page" && feed.codex && variant !== "limits") {
-        feed = accountFeed(feed, activeCodex(doc));
+      if (variant !== "limits" && (feed?.source === "page" || (!feed && variant === "pool" && model.kind === "codex"))) {
+        feed = codexReader.select(doc, feed, now.getTime());
       }
       const live = (feed || variant === "pool") && variant !== "limits" ? gravityLimits(doc) : null;
       if (live && (!feed?.readAt?.antigravity || Date.parse(live.checkedAt) >= feed.readAt.antigravity)) {
@@ -580,7 +580,7 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
           antigravitySeries: feed.gravityHistory?.[family] ?? (named ? [] : feed.antigravitySeries) };
       }
       const minute = Math.floor(now.getTime() / 60000);
-      const next = JSON.stringify([feed?.gravityLabel, feed?.antigravity, feed?.selectedLabel, feed?.codex?.accounts[0]?.instanceId, feed?.generatedAt ?? null, model.profile?.id ?? null, model.kind ?? null, minute, model.predictedResets !== false, feed?.codexReset?.at ?? null, feed?.claudeReset?.at ?? null]);
+      const next = JSON.stringify([feed?.gravityLabel, feed?.antigravity, feed?.selectedLabel, feed?.codex?.accounts[0]?.instanceId, feed?.codex?.accounts[0]?.windows, feed?.readAt?.codex, feed?.generatedAt ?? null, model.profile?.id ?? null, model.kind ?? null, minute, model.predictedResets !== false, feed?.codexReset?.at ?? null, feed?.claudeReset?.at ?? null]);
       if (next === signature) {
         // Same cards: repaint only if the pixel ratio or cell size changed (size: each canvas's ResizeObserver).
         for (const d of dithers) d.refresh();
@@ -592,11 +592,15 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
       for (const d of dithers) d.disconnect();
       dithers = [];
       if (variant === "pool" || variant === "limits") {
-        element.replaceChildren(poolCard(feed, model.kind ?? "claude", now, variant === "limits"));
+        if (variant === "pool" && model.kind === "codex" && !feed?.codex?.accounts?.length) {
+          element.replaceChildren();
+        } else {
+          element.replaceChildren(poolCard(feed, model.kind ?? "claude", now, variant === "limits"));
+        }
         return true;
       }
       const page = feed?.source === "page";
-      if (page && !feed.readAt.codex && !feed.readAt.claude && !feed.readAt.antigravity && !feed.spend.size) {
+      if (page && !feed.readAt.codex && !feed.readAt.claude && !feed.readAt.antigravity && !feed.spend?.size) {
         element.replaceChildren(startCard());
         return true;
       }
@@ -615,7 +619,7 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
       // A provider that T3's page does not list has no card to fill.
       const pools = ["codex", "claude"].filter((kind) => !page || feed.readAt[kind]);
       if (feed?.antigravity?.length) pools.push("antigravity");
-      const days = page && !feed.spend.size ? [] : [activityCard(feed, projects, now), usageCard(feed, now)];
+      const days = page && !feed.spend?.size ? [] : [activityCard(feed, projects, now), usageCard(feed, now)];
       element.replaceChildren(...pools.map((kind) => poolCard(feed, kind, now)), ...days, ...extras);
       return true;
     },

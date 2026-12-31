@@ -3,7 +3,7 @@
 Custom T3 Code frontend based on [dither-code](https://github.com/alextyhwang/dither-code).
 Choose **OLED**, **Glass** or **Dither** under **Settings → Lipp Code**.
 Dither uses static pixel rain along the outer edges and keeps the reading area clear.
-The Codex widget follows the selected account. Open **Usage → Limits** to refresh its history.
+The Codex widget reads the selected account’s limits from the model picker and keeps a local fallback per environment and instance. **Usage → Limits** supplies historical points.
 
 ## Activity sidebar
 
@@ -17,22 +17,8 @@ icon in the search field for **Guardadas**, **Bots** and the history refresh but
 or select a chat to open it.
 
 Desktop can load settled threads from the optional read-only history service.
-Project filters still apply. Without the service, only threads loaded by T3
+Without the service, only threads loaded by T3
 are available. Screenshot mode restores the native list.
-
-## Project filters
-
-Open **Projetos** below the toolbar in the sidebar. **Últimos 3 dias** and **Últimos 7 dias**
-show whole projects with recent thread activity over the past 72 or 168 hours.
-In T3 Desktop the filter also reads threads in collapsed Boring Sidebar folders.
-Opening a thread alone does not count as work. Projects with no activity timestamp
-are excluded from the two time filters.
-
-Use **Novo preset** to name a selection, search for projects and check several at
-once. A project can belong to more than one preset. The pencil edits a preset
-and **×** clears the filter without deleting anything. Presets and the active
-selection are stored locally and included in manual backups. The filter only
-narrows what T3 lists, so select all projects in T3 first.
 
 ## Bot threads
 

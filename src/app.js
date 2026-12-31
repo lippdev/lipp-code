@@ -1,5 +1,4 @@
 import { createActivitySidebar } from "./activitySidebar.js";
-import { createProjectFilter } from "./projectFilter.js";
 import { createAppearancePanel, ensurePanelMounted, findAppearanceContainer } from "./appearancePanel.js";
 import { SETTINGS_ROUTE, createSettingsNavItem, findSettingsNavAnchor, findSettingsPage } from "./settingsSection.js";
 import {
@@ -456,7 +455,6 @@ export function createT3Plus(deps) {
       plan,
       groupVisible,
     );
-    projectFilter?.filter(scan, visibility);
     applyProfileVisibility(inner, visibility);
     syncAssistantGroup({
       doc,
@@ -736,7 +734,8 @@ export function createT3Plus(deps) {
     for (const old of doc.querySelectorAll(`[${T3PLUS.usageHiddenAttr}]`)) if (old !== section || !onHome) old.removeAttribute(T3PLUS.usageHiddenAttr);
     if (section && onHome && !section.hasAttribute(T3PLUS.usageHiddenAttr)) section.setAttribute(T3PLUS.usageHiddenAttr, "");
     const picker = doc.querySelector(T3_SELECTORS.modelPicker);
-    const kind = activeProvider(doc)?.driverKind === "antigravity" ? "antigravity" : providerKind(picker?.getAttribute("aria-label") ?? picker?.textContent);
+    const driver = activeProvider(doc)?.driverKind;
+    const kind = ["codex", "antigravity"].includes(driver) ? driver : providerKind(picker?.getAttribute("aria-label") ?? picker?.textContent);
     // Threads with their own details widgets (the Assistant's tasks and calendar) keep T3's usage
     // rows. Any other thread gets its provider's pool: in place of T3's usage rows, or at the end of
     // the details when T3 shows no usage section. Without a home feed, T3's rows stay.
@@ -752,9 +751,13 @@ export function createT3Plus(deps) {
     }
     if (detailsPool.element.parentElement !== host || host.lastElementChild !== detailsPool.element) host.append(detailsPool.element);
     detailsPool.element.toggleAttribute("data-standalone", host !== section);
-    if (section && section.getAttribute(T3PLUS.detailsPoolAttr) !== kind) section.setAttribute(T3PLUS.detailsPoolAttr, kind);
     maybeRefreshHome();
     detailsPool.update({ feed: state.homeFeed, kind, predictedResets: state.settings.usagePage.predictedResets });
+    // Leave the native limits visible until we have a chart for this account.
+    const ready = Boolean(detailsPool.element.firstElementChild);
+    if (detailsPool.element.hidden === ready) detailsPool.element.hidden = !ready;
+    if (section && !ready) section.removeAttribute(T3PLUS.detailsPoolAttr);
+    else if (section && section.getAttribute(T3PLUS.detailsPoolAttr) !== kind) section.setAttribute(T3PLUS.detailsPoolAttr, kind);
   }
 
   // The home feed is read only while its widgets are on screen (the new-thread
@@ -906,10 +909,8 @@ export function createT3Plus(deps) {
     syncSidebar(profile);
     const threadSidebar = findSidebarInner(doc) ?? doc.querySelector(T3_SELECTORS.newThreadButton)?.closest(T3_SELECTORS.sidebarInner);
     const slot = bar.element.isConnected ? { parent: bar.element.parentElement, before: bar.element } : findProfileBarSlot(threadSidebar);
-    projectFilter?.mount(lastScan ? slot : null);
-    const toolsSlot = projectFilter?.element.isConnected ? { parent: slot.parent, before: projectFilter.element } : slot;
     activitySidebar?.sync({
-      slot: toolsSlot, inner: threadSidebar, scan: lastScan, privateMode: demoOn(), profile,
+      slot, inner: threadSidebar, scan: lastScan, privateMode: demoOn(), profile,
       botsEnabled: state.settings.sidebar.bots,
       bots: state.bots, prefs: state.botPrefs, marker: state.botMarker,
       current: threadKeyFromPath(routePath(win)),
@@ -1159,9 +1160,10 @@ export function createT3Plus(deps) {
     usageReader?.wantLimits();
     routerNavigate(win, "/usage");
   };
-  const home = createHomeView(doc, { openUsage });
+  const codexReader = deps.homeFeed?.codexReader;
+  const home = createHomeView(doc, { openUsage, codexReader });
   const usagePage = createUsagePage(doc);
-  const detailsPool = createHomeView(doc, { variant: "pool", openUsage });
+  const detailsPool = createHomeView(doc, { variant: "pool", openUsage, codexReader });
   const draftDetails = createDraftDetails({
     win, doc, now: nowMs, schedule: () => watcher.schedule(),
     feeds: { tasks: deps.tasksFeed, calendar: deps.calendarFeed },
@@ -1208,11 +1210,6 @@ export function createT3Plus(deps) {
   const floatingPreview = createFloatingPreview({ win, doc });
 
   const bar = createProfileBar(doc, actions);
-  const projectFilter = deps.presetStore && createProjectFilter(doc, {
-    store: deps.presetStore,
-    privateMode: demoOn,
-    changed: () => watcher.schedule(),
-  });
   const activitySidebar = deps.activityStore && createActivitySidebar(doc, {
     store: deps.activityStore,
     changed: () => watcher.schedule(),
@@ -1318,7 +1315,7 @@ export function createT3Plus(deps) {
         groupViewStore.load(),
       ]);
       Object.assign(state, { settings, image, view, botPrefs, knownBots, local, groupView });
-      await Promise.all([projectFilter?.start(), activitySidebar?.start()]);
+      await activitySidebar?.start();
       if (projectProfileStore) {
         const [assignments, knownProjects] = await Promise.all([projectProfileStore.load(), projectProfileStore.loadKnown()]);
         Object.assign(state, { projectAssignments: assignments, knownProjects });
@@ -1429,7 +1426,6 @@ export function createT3Plus(deps) {
       clearPendingSettle();
       watcher.stop();
       activitySidebar?.stop();
-      projectFilter?.stop();
       floatingPreview.stop();
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
       panel.element.remove();

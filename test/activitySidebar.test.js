@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createActivityStore, groupOf } from "../src/activitySidebar.js";
-import { createPresetStore } from "../src/projectPresets.js";
 import { STORAGE_KEYS } from "../src/config.js";
 import { createDom, createApp, createFakeChromeStorage, settle, sidebarHtml } from "./helpers.js";
 
@@ -26,9 +25,8 @@ test("Activity groups bots first and the rest by local day, Focus groups by stat
 const setup = async (t, storage = createFakeChromeStorage(), historyRequest) => {
   const dom = createDom("/env1/a1", sidebarHtml({ currentKey: "env1:a1" }));
   const doc = dom.window.document;
-  const presetStore = createPresetStore(storage.area, storage.onChanged);
   const activityStore = createActivityStore(storage.area, storage.onChanged);
-  const { app } = createApp(dom, storage, { activityStore, presetStore, historyRequest });
+  const { app } = createApp(dom, storage, { activityStore, historyRequest });
   const native = doc.querySelector("[data-slot=sidebar-content]");
   const source = doc.querySelector('[data-sidebar-row="env1:a2"]');
   source.setAttribute("aria-label", "Add metrics, Approval, API");
@@ -41,11 +39,11 @@ const setup = async (t, storage = createFakeChromeStorage(), historyRequest) => 
   t.after(() => { app.stop(); dom.window.close(); });
   await app.start();
   await flush();
-  return { doc, app, native, source, presetStore, activityStore, flush };
+  return { doc, app, native, source, activityStore, flush };
 };
 
-test("activity list opens native threads, preserves source nodes and respects presets", async t => {
-  const { doc, native, source, presetStore, flush, app } = await setup(t);
+test("activity list opens native threads, preserves source nodes without the project filter", async t => {
+  const { doc, native, source, flush, app } = await setup(t);
   assert.ok(native.hasAttribute("data-lipp-replaced"));
   assert.equal(doc.querySelectorAll("#lipp-activity-tools").length, 1);
   assert.ok(doc.querySelector('[data-key="env1:bot1"] .t3plus-bot-swatch'));
@@ -57,10 +55,7 @@ test("activity list opens native threads, preserves source nodes and respects pr
   source.addEventListener("click", () => opens++);
   doc.querySelector('[data-key="env1:a2"]').click();
   assert.equal(opens, 1);
-  await presetStore.save({ active: "work", presets: [{ id: "work", name: "Trabalho", projects: ["github.com/acme/api"] }] });
-  await flush();
-  assert.equal(doc.querySelectorAll(".la-row").length, 2);
-  assert.equal(doc.querySelector('[data-key="env1:more"]'), null);
+  assert.equal(doc.querySelector("#lipp-project-filter"), null);
   assert.ok(native.contains(source));
   await app.actions.setDemo(true);
   await flush();
@@ -116,7 +111,7 @@ test("marked threads open their original chat and drafts keep their click handle
   assert.ok(opened);
 });
 
-test("Activity merges settled, empty and live threads, filters by project and opens them through Map", async t => {
+test("Activity merges settled, empty and live threads, filters by title and opens them through Map", async t => {
   const storage = createFakeChromeStorage();
   await storage.area.set({ [STORAGE_KEYS.activityView]: { mode: "recent", folded: ["done"] } });
   const request = async () => {
@@ -126,7 +121,7 @@ test("Activity merges settled, empty and live threads, filters by project and op
       { id: "a2", title: "Duplicate", project: "API" },
     ] };
   };
-  const { doc, flush, presetStore } = await setup(t, storage, request);
+  const { doc, flush } = await setup(t, storage, request);
   const get = selector => doc.querySelector("#lipp-activity " + selector);
   assert.ok(doc.querySelector('[aria-label="Atividade"][aria-pressed="true"]'));
   assert.equal(doc.querySelector('#lipp-activity-tools [aria-label="Conversas"]'), null);
@@ -155,9 +150,6 @@ test("Activity merges settled, empty and live threads, filters by project and op
   get(".la-thread").dispatchEvent(new doc.defaultView.MouseEvent("click"));
   await flush();
   assert.equal(doc.location.pathname, "/env1/old");
-  await presetStore.save({ active: "work", presets: [{ id: "work", name: "API", projects: ["github.com/acme/api"] }] });
-  await flush();
-  assert.equal(get(".la-thread"), null);
 });
 
 test("partial history shows the available chats without a notice", async t => {

@@ -269,6 +269,7 @@ export const STORAGE_KEYS = Object.freeze({
   homeFeedCache: "t3plus.homeFeed.cache.v1",
   /** What T3's Usage page showed: limits, their history and daily amounts (pageUsage.js). */
   pageUsage: "t3plus.pageUsage.v1",
+  codexReadings: "lipp.codexReadings.v1",
   resetSignal: "t3plus.resetSignal.v1",
   /** Assistant group view state: { expanded } (a viewing choice, local). */
   assistantGroup: "t3plus.assistantGroup.v1",

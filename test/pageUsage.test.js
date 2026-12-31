@@ -207,8 +207,14 @@ for (const surface of ["web", "desktop"]) test(`${surface}: without a feed, one 
 
     dom.reconfigure({ url: surface === "web" ? "https://app.t3.codes/draft/abc" : path("/draft/abc") });
     doc.body.innerHTML = HERO;
+    const picker = doc.createElement("button");
+    picker.setAttribute("data-chat-provider-model-picker", "");
+    picker.__reactFiber$t = { memoizedProps: { activeInstanceId: "a", instanceEntries: [
+      { driverKind: "codex", instanceId: "a", displayName: "A" },
+    ] } };
+    doc.body.append(picker);
     await wait();
-    assert.deepEqual(titles(), ["Codex pool", "Claude pool", "Antigravity pool", "Activity", "Usage"]);
+    assert.deepEqual(titles(), ["Codex · A", "Claude pool", "Antigravity pool", "Activity", "Usage"]);
     assert.ok(storage.area.data.get(STORAGE_KEYS.pageUsage).series.codex.length);
   } finally {
     app.stop();

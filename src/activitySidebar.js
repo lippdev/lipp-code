@@ -65,7 +65,7 @@ function statusOf(thread, row) {
 }
 
 function summarize({ scan, bots, prefs, marker, current, botsEnabled, profile }, draftsInView, archive) {
-  const index = scan.projectIndex ?? projectIndex(scan);
+  const index = projectIndex(scan);
   const labels = new Map(bots.map(bot => [bot.key, bot.titleLabel]));
   const items = [];
   const seen = new Set();
@@ -75,7 +75,7 @@ function summarize({ scan, bots, prefs, marker, current, botsEnabled, profile },
     const title = thread?.title?.trim() || row?.title || "Nova conversa";
     const name = row ? labels.get(key) : botsEnabled && botTitleLabel(title, marker);
     const bot = name ? { key, titleLabel: name, prefs: prefs[key] } : null;
-    if (row?.li.hidden || (scan.selectedProjects && !scan.selectedProjects.has(project))) return;
+    if (row?.li.hidden) return;
     if (!row && !isProfileMember(profile, key, { thread: { folderKey: project }, bot: Boolean(bot) })) return;
     const settled = row?.parent === "shelf:settled" || Boolean(thread?.settledAt || thread?.settled);
     const status = settled ? "idle" : statusOf(thread, row);

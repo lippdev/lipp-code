@@ -35,11 +35,22 @@ test("thread details: the current provider's pool replaces T3's usage rows; othe
   assert.equal(pool.querySelector(".t3plus-w").getAttribute("aria-label"), "Claude pool");
   assert.ok(doc.getElementById("t3-usage-rows"), "T3's rows stay in the DOM (hidden by CSS)");
 
-  // Switching the composer to a Codex model switches the card.
+  // Without a selected account, retain the native limits until the picker resolves.
   doc.querySelector("[data-chat-provider-model-picker]").setAttribute("aria-label", "GPT-6.1 Sol, High");
   app.watcher.flush();
+  assert.equal(section.hasAttribute(T3PLUS.detailsPoolAttr), false);
+  assert.ok(pool.hidden);
+  assert.equal(pool.textContent, "");
+  const entry = { instanceId: "work", driverKind: "codex", displayName: "Work",
+    snapshot: { usageLimits: { windows: [{ kind: "weekly", usedPercent: 22 }] } } };
+  doc.querySelector("[data-chat-provider-model-picker]").__reactFiber$test = {
+    memoizedProps: { activeInstanceId: "work", instanceEntries: [entry] },
+  };
+  app.watcher.flush();
   assert.equal(section.getAttribute(T3PLUS.detailsPoolAttr), "codex");
-  assert.equal(section.querySelector(".t3plus-w").getAttribute("aria-label"), "Codex pool");
+  assert.ok(!pool.hidden);
+  assert.equal(pool.querySelector(".t3plus-w-big-num").textContent, "78%");
+  delete doc.querySelector("[data-chat-provider-model-picker]").__reactFiber$test;
 
   // A provider without a pool: T3's own rows.
   doc.querySelector("[data-chat-provider-model-picker]").setAttribute("aria-label", "Gemini 3 Pro");
@@ -109,7 +120,8 @@ test("thread details without T3's usage section get the provider's pool as their
   assert.equal(doc.querySelector(`[${T3PLUS.detailsPoolAttr}]`), null, "no native section to hide");
   doc.querySelector("[data-chat-provider-model-picker]").setAttribute("aria-label", "GPT-6.1 Sol, High");
   app.watcher.flush();
-  assert.equal(doc.querySelector(".t3plus-details-pool .t3plus-w").getAttribute("aria-label"), "Codex pool");
+  assert.ok(pool.hidden);
+  assert.equal(pool.textContent, "");
   app.stop();
   assert.equal(doc.querySelector(".t3plus-details-pool"), null);
 });
