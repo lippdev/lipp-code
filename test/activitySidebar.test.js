@@ -179,6 +179,15 @@ test("avatar sends only on submit and reuses the linked T3 conversation", async 
   assert.equal(sent.length, 1);
 });
 
+test("partial history shows the available chats without a notice", async t => {
+  const { doc } = await setup(t, createFakeChromeStorage(), async () => ({
+    environmentId: "env1", errors: 1, rows: [{ id: "available", title: "Available", project: "Storefront" }],
+  }));
+  assert.ok(doc.querySelector('[data-key="env1:available"]'));
+  assert.equal(doc.querySelector(".la-history").children.length, 2);
+  assert.doesNotMatch(doc.querySelector(".la-history").textContent, /parcial|Falha|Reconecte/i);
+});
+
 test("offline refresh is silent and keeps the last history and retry button", async t => {
   const { doc, flush } = await setup(t, createFakeChromeStorage(), async (action, payload) => {
     if (payload.refresh) throw Error("offline");
@@ -187,7 +196,7 @@ test("offline refresh is silent and keeps the last history and retry button", as
   const refresh = doc.querySelector(".la-controls button");
   refresh.click();
   await flush();
-  assert.equal(doc.querySelector('.la-history [role="status"]').textContent, "");
+  assert.equal(doc.querySelector('.la-history [role="status"]'), null);
   assert.ok(doc.querySelector('[data-key="env1:old"]'));
   assert.equal(refresh.disabled, false);
 });

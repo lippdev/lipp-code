@@ -9,10 +9,9 @@ export function createConversationHistory(doc, { request, changed }) {
   const h = createBuilder(doc);
   const search = h("input", { type: "search", placeholder: "Buscar conversa ou projeto", "aria-label": "Buscar conversa ou projeto" });
   const refresh = h("button", { type: "button", title: "Atualizar histórico", "aria-label": "Atualizar histórico" }, icon(doc, "rotate-cw"));
-  const status = h("small", { role: "status" });
   const filters = h("div", { class: "la-filters" });
   const root = h("div", { class: "la-history" }, [
-    h("div", { class: "la-controls" }, [search, refresh]), filters, status,
+    h("div", { class: "la-controls" }, [search, refresh]), filters,
   ]);
   const choices = ["Tudo", "Guardadas", "Bots"];
   let mode = 0;
@@ -35,23 +34,18 @@ export function createConversationHistory(doc, { request, changed }) {
     refresh.disabled = true;
     if (!request) {
       refresh.hidden = true;
-      setText(status, "Somente conversas carregadas no T3.");
       return;
     }
-    if (refreshNow || !history.length) setText(status, "Atualizando histórico…");
     try {
       const data = await request("history", { refresh: refreshNow });
       if (id !== generation) return;
       // Keep the previous scan visible during a manual refresh, until the replacement is complete.
       if (!preserve || !data.loading) history = data.rows.map(t => ({ ...t, environmentId: data.environmentId }));
-      setText(status, data.loading ? `Lendo projetos · ${data.complete} de ${data.total}` :
-        data.errors ? `Histórico parcial. Falha em ${data.errors} projeto(s).` : "");
       refresh.disabled = data.loading;
       if (data.loading) timer = win.setTimeout(() => load(false, id, preserve), 900);
     } catch {
       if (id !== generation) return;
       refresh.disabled = false;
-      setText(status, "");
     }
     changed();
   }

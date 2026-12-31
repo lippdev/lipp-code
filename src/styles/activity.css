@@ -129,10 +129,8 @@
   flex: auto; padding: 5px 3px; font-size: 11px; white-space: nowrap; color: var(--la-dim); justify-content: center;
 }
 #lipp-activity .la-filters [aria-pressed="true"] { color: var(--la-fg); background: var(--la-selected); }
-#lipp-activity :is(.la-history, .la-caption) small { display: block; color: var(--la-dim); font-size: 11px; font-weight: 400; }
-#lipp-activity .la-history [role="status"]:not(:empty) { margin: 0 10px 6px; }
+#lipp-activity .la-caption small { display: block; color: var(--la-dim); font-size: 11px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 #lipp-activity .la-caption { display: grid; flex: 1; min-width: 0; gap: 2px; }
-#lipp-activity .la-caption small { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 #lipp-activity .la-caption + .la-age { font-size: 11px; }
 
 #lipp-bot-chat {
