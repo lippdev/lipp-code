@@ -5,19 +5,22 @@ import { createPresetStore } from "../src/projectPresets.js";
 import { STORAGE_KEYS } from "../src/config.js";
 import { createDom, createApp, createFakeChromeStorage, settle, sidebarHtml } from "./helpers.js";
 
-test("local calendar boundaries, requests, pinned and settled groups", () => {
+test("Activity groups bots first and the rest by local day, Focus groups by status", () => {
   const now = new Date(2026, 10, 1, 0, 2);
   const at = new Date(2026, 9, 31, 23, 56).getTime();
-  const group = props => groupOf({ at, ...props }, now);
+  const group = (props, mode) => groupOf({ at, ...props }, now, mode);
   assert.equal(group({}), "yesterday");
   assert.equal(group({ at: +now }), "today");
-  assert.equal(group({ at: 0 }), "undated");
+  assert.equal(group({ at: 0 }), "older");
   assert.equal(group({ at: new Date(2026, 9, 29).getTime() }), "older");
-  assert.equal(group({ status: "attention", pinned: true }), "attention");
-  assert.equal(group({ status: "waiting" }), "attention");
-  assert.equal(group({ status: "working" }), "working");
-  assert.equal(group({ pinned: true }), "pinned");
-  assert.equal(group({ settled: true }), "saved");
+  assert.equal(group({ status: "attention", pinned: true }), "yesterday");
+  assert.equal(group({ draft: true, at: 0 }), "today");
+  assert.equal(group({ settled: true }), "yesterday");
+  assert.equal(group({ bot: {}, status: "working" }), "bots");
+  assert.equal(group({ bot: {}, settled: true }), "bots");
+  assert.equal(group({ bot: {}, status: "working" }, "focus"), "working");
+  assert.equal(group({ status: "waiting" }, "focus"), "attention");
+  assert.equal(group({ status: "idle" }, "focus"), null);
 });
 
 const setup = async (t, storage = createFakeChromeStorage(), historyRequest) => {
@@ -47,7 +50,8 @@ test("activity list opens native threads, preserves source nodes and respects pr
   assert.equal(doc.querySelectorAll("#lipp-activity-tools").length, 1);
   assert.ok(doc.querySelector('[data-key="env1:bot1"] .t3plus-bot-swatch'));
   assert.equal(doc.querySelector(".la-count").textContent, "2");
-  assert.equal(doc.querySelector('[data-group="attention"]').textContent, "Esperando você1");
+  assert.equal(doc.querySelector(".la-list [data-group]").dataset.group, "bots");
+  assert.ok(doc.querySelector('[data-key="env1:a2"] .la-signal'));
   assert.match(doc.querySelector('[data-key="env1:more"]').textContent, /More work/);
   let opens = 0;
   source.addEventListener("click", () => opens++);
@@ -66,13 +70,15 @@ test("activity list opens native threads, preserves source nodes and respects pr
 
 test("folding, focus, native view and cleanup", async t => {
   const { doc, app, native, flush, activityStore } = await setup(t);
-  doc.querySelector('[data-group="working"]').click();
+  doc.querySelector('[data-group="bots"]').click();
   await flush();
-  assert.ok((await activityStore.load()).folded.includes("working"));
+  assert.ok((await activityStore.load()).folded.includes("bots"));
   assert.equal(doc.querySelector('[data-key="env1:bot1"]'), null);
   doc.querySelector("#lipp-activity-tools button").click();
   await flush();
-  assert.equal(doc.querySelectorAll(".la-row").length, 1);
+  assert.equal(doc.querySelectorAll(".la-row").length, 2);
+  assert.ok(doc.querySelector('[data-group="attention"]'));
+  assert.ok(doc.querySelector('[data-group="working"]'));
   doc.querySelector('button[aria-label^="Por projeto"]').click();
   await flush();
   assert.equal((await activityStore.load()).mode, "folders");
@@ -126,8 +132,9 @@ test("Activity merges settled, empty and live threads, filters by project and op
   assert.equal(doc.querySelector('#lipp-activity-tools [aria-label="Conversas"]'), null);
   assert.equal(doc.querySelectorAll('[data-key="env1:a2"]').length, 1);
   assert.match(get('[data-key="env1:zero"]').textContent, /Nova conversa/);
-  assert.match(get('[data-group="saved"]').textContent, /Guardadas1/);
+  assert.equal(get('[data-group="saved"]'), null);
   assert.ok(get('[data-key="env1:old"]'));
+  get(".la-filter-toggle").click();
   get(".la-filters button:nth-child(2)").click();
   await flush();
   assert.equal(doc.querySelectorAll(".la-row").length, 1);
@@ -167,7 +174,8 @@ test("offline refresh is silent and keeps the last history and retry button", as
     if (payload.refresh) throw Error("offline");
     return { environmentId: "env1", rows: [{ id: "old", settled: true, title: "Archive", project: "Storefront" }] };
   });
-  const refresh = doc.querySelector(".la-controls button");
+  doc.querySelector(".la-filter-toggle").click();
+  const refresh = doc.querySelector('[aria-label="Atualizar histórico"]');
   refresh.click();
   await flush();
   assert.equal(doc.querySelector('.la-history [role="status"]'), null);
@@ -185,4 +193,33 @@ test("a sidebar with no open threads can still show local history", async t => {
   native.replaceChildren();
   await flush();
   assert.ok(doc.querySelector('[data-key="env1:only"]'));
+});
+
+test("compact bot list sits below search and never repeats bots in the timeline", async t => {
+  const day = new Date();
+  day.setDate(day.getDate() - 1);
+  const { doc, flush } = await setup(t, createFakeChromeStorage(), async () => ({
+    environmentId: "env1", rows: [
+      { id: "game", title: "[[dither-code:bot:v1]] Game Director", project: "Game", settled: true },
+      { id: "asset", title: "Assets", project: "Game", updatedAt: day.toISOString() },
+    ],
+  }));
+  const panel = doc.querySelector("#lipp-activity");
+  assert.equal(panel.firstElementChild.querySelector("input").type, "search");
+  assert.ok(panel.querySelector(".la-filters").hidden);
+  assert.deepEqual([...panel.querySelectorAll("[data-group]")].map(el => el.dataset.group),
+    ["bots", "today", "yesterday", "older"]);
+  assert.equal(panel.querySelectorAll(".la-bot-row").length, 2);
+  assert.equal(panel.querySelectorAll('[data-key="env1:game"]').length, 1);
+  assert.equal(panel.querySelector(".la-bot-row .la-age"), null);
+  assert.equal(panel.querySelector(".la-new"), null);
+  const native = doc.querySelector('[data-sidebar-row="env1:bot1"]');
+  native.setAttribute("aria-label", native.getAttribute("aria-label").replace("Working", "Done"));
+  await flush();
+  assert.equal(panel.querySelector('[data-key="env1:bot1"] .la-new').textContent, "novo");
+  panel.querySelector(".la-filter-toggle").click();
+  assert.equal(panel.querySelector(".la-filters").hidden, false);
+  panel.querySelector(".la-filters button:nth-child(3)").click();
+  await flush();
+  assert.equal(panel.querySelectorAll(".la-row").length, 2);
 });

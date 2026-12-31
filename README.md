@@ -10,8 +10,9 @@ The Codex widget follows the selected account. Open **Usage → Limits** to refr
 The top row switches between pending work, **Atividade**, **Mapa** and the
 native **Boring Sidebar** (folder icon). Your view and collapsed groups are saved locally.
 
-**Atividade** brings together open, empty, settled and bot chats plus drafts.
-Search by title, project or bot, or narrow the list with **Guardadas** and **Bots**.
+**Atividade** lists bots below search, then groups the other chats under **Hoje**,
+**Ontem** and **Mais antigas**. Drafts appear under **Hoje**. Open the filter
+icon in the search field for **Guardadas**, **Bots** and the history refresh button.
 **Mapa** groups conversations around their projects. Pick a project to zoom in
 or select a chat to open it.
 

@@ -7,12 +7,20 @@ const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 export function createConversationHistory(doc, { request, changed }) {
   const win = doc.defaultView;
   const h = createBuilder(doc);
-  const search = h("input", { type: "search", placeholder: "Buscar conversa ou projeto", "aria-label": "Buscar conversa ou projeto" });
+  const search = h("input", { type: "search", placeholder: "Buscar", "aria-label": "Buscar conversa ou projeto" });
   const refresh = h("button", { type: "button", title: "Atualizar histórico", "aria-label": "Atualizar histórico" }, icon(doc, "rotate-cw"));
-  const filters = h("div", { class: "la-filters" });
+  const toggle = h("button", {
+    class: "la-filter-toggle", type: "button", title: "Filtros", "aria-label": "Filtros", "aria-expanded": "false",
+  }, icon(doc, "list-filter"));
+  const filters = h("div", { class: "la-filters", hidden: true, role: "group", "aria-label": "Filtrar conversas" });
   const root = h("div", { class: "la-history" }, [
-    h("div", { class: "la-controls" }, [search, refresh]), filters,
+    h("div", { class: "la-controls" }, [icon(doc, "search"), search, toggle]), filters,
   ]);
+  function expand(show) {
+    filters.hidden = !show;
+    toggle.setAttribute("aria-expanded", String(show));
+  }
+  toggle.onclick = () => expand(filters.hidden);
   const choices = ["Tudo", "Guardadas", "Bots"];
   let mode = 0;
   const buttons = choices.map((label, i) => {
@@ -21,6 +29,7 @@ export function createConversationHistory(doc, { request, changed }) {
     filters.append(button);
     return button;
   });
+  filters.append(refresh);
   let active = false;
   let generation = 0;
   let timer;
@@ -60,6 +69,7 @@ export function createConversationHistory(doc, { request, changed }) {
           generation++;
           search.value = "";
           mode = 0;
+          expand(false);
           history = [];
           root.remove();
         }
@@ -73,6 +83,8 @@ export function createConversationHistory(doc, { request, changed }) {
     filter(items) {
       const query = normalize(search.value.trim());
       const found = items.filter(item => !query || normalize([item.title, item.project].join(" ")).includes(query));
+      toggle.toggleAttribute("data-filtered", mode !== 0);
+      toggle.title = mode ? "Filtro · " + choices[mode] : "Filtros";
       const lists = [found, found.filter(item => item.settled), found.filter(item => item.bot)];
       buttons.forEach((button, i) => {
         setText(button, choices[i] + " " + lists[i].length);

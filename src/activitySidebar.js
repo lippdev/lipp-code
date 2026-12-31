@@ -1,15 +1,15 @@
 import { createProjectMap } from "./projectMap.js";
 import { createConversationHistory } from "./conversationHistory.js";
 import { isProfileMember } from "./sidebar.js";
-import { STORAGE_KEYS, T3_SELECTORS } from "./config.js";
+import { BOT_COLORS, STORAGE_KEYS, T3_SELECTORS } from "./config.js";
 import { createBuilder, setText } from "./dom.js";
 import { createKeyStore } from "./storage.js";
 import { activity, projectIndex } from "./projectPresets.js";
 import { applyAvatarVars, botMood, botTitleLabel, parseRowStatus, resolveBotPresentation } from "./bots.js";
 
 const sections = {
-  attention: "Esperando você", working: "Trabalhando", pinned: "Fixadas", drafts: "Rascunhos", today: "Hoje", yesterday: "Ontem",
-  undated: "Conversas", older: "Mais antigas", snoozed: "Adiadas", saved: "Guardadas",
+  bots: "Bots", today: "Hoje", yesterday: "Ontem", older: "Mais antigas",
+  attention: "Esperando você", working: "Trabalhando",
 };
 const modes = { focus: "Pendências e trabalho em andamento", activity: "Atividade", map: "Mapa", folders: "Por projeto · Boring Sidebar" };
 const icons = {
@@ -27,14 +27,14 @@ const normalize = raw => ({
 });
 export const createActivityStore = (area, changed) => createKeyStore(area, changed, STORAGE_KEYS.activityView, normalize);
 
-export function groupOf(item, now) {
-  if (item.draft) return "drafts";
-  if (["attention", "failed", "waiting"].includes(item.status)) return "attention";
-  if (item.status === "working") return "working";
-  if (item.settled) return "saved";
-  if (item.snoozed) return "snoozed";
-  if (item.pinned) return "pinned";
-  if (!item.at) return "undated";
+export function groupOf(item, now, mode = "activity") {
+  if (mode === "focus") {
+    if (["attention", "failed", "waiting"].includes(item.status)) return "attention";
+    return item.status === "working" ? "working" : null;
+  }
+  if (item.bot) return "bots";
+  if (item.draft) return "today";
+  if (!item.at) return "older";
   const day = new Date(now);
   day.setHours(0, 0, 0, 0);
   if (item.at >= day.getTime()) return "today";
@@ -154,7 +154,13 @@ export function createActivitySidebar(doc, { store, changed, open, request }) {
   function badge(item) {
     if (item.bot) {
       const avatar = h("span", { class: "t3plus-bot-swatch", "aria-hidden": "true" });
-      applyAvatarVars(avatar, resolveBotPresentation(item.bot, item.bot.prefs, botMood(item.status)));
+      const view = resolveBotPresentation(item.bot, item.bot.prefs, botMood(item.status));
+      applyAvatarVars(avatar, view);
+      // At 18 px use solid silhouettes so the eyes stay legible. Keep custom skins intact.
+      if (state.mode === "activity" && !["football", "basketball"].includes(view.shape)) {
+        avatar.style.setProperty("--la-face", BOT_COLORS[view.color].stops[1]);
+        avatar.dataset.face = view.shape;
+      }
       return avatar;
     }
     if (item.draft) return icon("draft");
@@ -170,16 +176,20 @@ export function createActivitySidebar(doc, { store, changed, open, request }) {
   }
   function row(item, now, inHistory = false) {
     const title = item.title;
-    const label = item.settled ? "Guardada" : stateText[item.status];
-    const hint = [title, item.project, label, item.at && new Date(item.at).toLocaleString("pt-BR")].filter(Boolean).join(" · ");
+    const botRow = state.mode === "activity" && Boolean(item.bot);
+    // T3 labels completed, unread turns as Done in its native row.
+    const unread = botRow && item.status === "done";
+    const label = item.settled ? "Guardada" : unread ? "Nova resposta" : stateText[item.status];
+    const hint = [title, item.project, label, item.pinned && "Fixada", item.snoozed && "Adiada", item.at && new Date(item.at).toLocaleString("pt-BR")].filter(Boolean).join(" · ");
     const text = h("span", { class: "la-title", text: title, dir: "auto" });
     const caption = [label, item.project].filter(Boolean).join(" · ");
-    const el = button(hint, [badge(item), inHistory
+    const el = button(hint, [badge(item), inHistory && !botRow
       ? h("span", { class: "la-caption" }, [text, h("small", { text: caption })]) : text,
-      h("span", { class: "la-age", text: elapsed(item.at, now) }),
+      unread && h("span", { class: "la-new", text: "novo" }),
+      !botRow && h("span", { class: "la-age", text: elapsed(item.at, now) }),
       stateText[item.status] && h("span", { class: "la-signal", "aria-hidden": "true" }),
     ], () => activate(item), {
-      class: "la-row", "data-key": item.key, "data-state": item.status, "aria-current": item.active ? "page" : null,
+      class: botRow ? "la-row la-bot-row" : "la-row", "data-key": item.key, "data-state": item.status, "aria-current": item.active ? "page" : null,
     });
     el.addEventListener("contextmenu", event => {
       const original = originals.get(item.key);
@@ -213,18 +223,18 @@ export function createActivitySidebar(doc, { store, changed, open, request }) {
       return [h("p", { class: "la-empty", text: history.loading ? "Buscando conversas…" : "Nenhuma conversa encontrada." })];
     }
     const chunks = new Map(groups.map(key => [key, []]));
-    for (const item of items) chunks.get(groupOf(item, now)).push(item);
+    for (const item of items) chunks.get(groupOf(item, now, state.mode))?.push(item);
     const nodes = [];
     let total = 0;
     for (const [key, list] of chunks) {
-      if (!list.length || (state.mode === "focus" && !["attention", "working"].includes(key))) continue;
+      if (!list.length) continue;
       total += list.length;
       const folded = state.folded.includes(key);
       const title = button(sections[key], [
         h("span", { text: sections[key] }), h("span", { class: "la-total", text: String(list.length) }), icon("chevron"),
       ], () => update({ ...state, folded: folded ? state.folded.filter(k => k !== key) : [...state.folded, key] }),
       { class: "la-section", "aria-expanded": String(!folded), "data-group": key, "aria-label": sections[key] + " · " + list.length });
-      nodes.push(h("section", { class: "la-group" }, [title, ...(folded ? [] : list.map(item => row(item, now)))]));
+      nodes.push(h("section", { class: state.mode === "activity" ? "la-group la-compact" : "la-group" }, [title, ...(folded ? [] : list.map(item => row(item, now)))]));
     }
     if (!total) nodes.push(h("p", { class: "la-empty", text: state.mode === "focus" ? "Nenhuma pendência ou execução agora." :
       history.loading ? "Buscando conversas…" : "Nenhuma conversa nesta seleção." }));
@@ -278,7 +288,7 @@ export function createActivitySidebar(doc, { store, changed, open, request }) {
       if (current !== lastCurrent) {
         lastCurrent = current;
         const active = data.items.find(i => i.active);
-        if (active) state = { ...state, folded: state.folded.filter(k => k !== groupOf(active, now)) };
+        if (active) state = { ...state, folded: state.folded.filter(k => k !== groupOf(active, now, state.mode)) };
       }
       originals = new Map(scan.threads.map(item => [item.key, item.row]));
       for (const [key, el] of data.drafts) originals.set(key, el);
