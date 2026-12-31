@@ -13,7 +13,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
 
 async function writeStyles(target) {
-  const styles = await Promise.all(["content.css", "bots.css"].map((name) => readFile(join(root, "src/styles", name), "utf8")));
+  const styles = await Promise.all(["content.css", "bots.css", "presets.css"].map((name) => readFile(join(root, "src/styles", name), "utf8")));
   await writeFile(join(target, "content.css"), styles.join("\n"));
 }
 

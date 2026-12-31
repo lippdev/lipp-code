@@ -44,6 +44,7 @@ import { rainTile, themeOf, withTheme } from "./themes.js";
 import { parseHex, uiColors } from "./uiAccent.js";
 import { dataUrlToBlob, prepareImageFile } from "./imageStore.js";
 import { createProfileBar } from "./profileBar.js";
+import { createProjectFilter } from "./projectFilter.js";
 import { createBotWorkspace } from "./botWorkspace.js";
 import {
   ALL_PROFILE_ID,
@@ -462,6 +463,7 @@ export function createT3Plus(deps) {
       plan,
       groupVisible,
     );
+    projectFilter?.filter(scan, visibility);
     applyProfileVisibility(inner, visibility);
     syncAssistantGroup({
       doc,
@@ -910,7 +912,9 @@ export function createT3Plus(deps) {
     }
     syncSidebar(profile);
     const threadSidebar = findSidebarInner(doc) ?? doc.querySelector(T3_SELECTORS.newThreadButton)?.closest(T3_SELECTORS.sidebarInner);
-    workspace.mount(bar.element.isConnected ? { parent: bar.element.parentElement, before: bar.element } : findProfileBarSlot(threadSidebar));
+    const slot = bar.element.isConnected ? { parent: bar.element.parentElement, before: bar.element } : findProfileBarSlot(threadSidebar);
+    projectFilter?.mount(lastScan ? slot : null);
+    workspace.mount(projectFilter?.element.isConnected ? { parent: slot.parent, before: projectFilter.element } : slot);
     if (state.group) assistantHome.sync();
     else assistantHome.stop();
     syncCompactHeader();
@@ -1206,6 +1210,11 @@ export function createT3Plus(deps) {
   const floatingPreview = createFloatingPreview({ win, doc });
 
   const bar = createProfileBar(doc, actions);
+  const projectFilter = deps.presetStore && createProjectFilter(doc, {
+    store: deps.presetStore,
+    privateMode: demoOn,
+    changed: () => watcher.schedule(),
+  });
   const workspace = createBotWorkspace(doc, {
     store: botStore.team,
     privateMode: demoOn,
@@ -1322,7 +1331,7 @@ export function createT3Plus(deps) {
         groupViewStore.load(),
       ]);
       Object.assign(state, { settings, image, view, botPrefs, knownBots, local, groupView });
-      await workspace.start();
+      await Promise.all([workspace.start(), projectFilter?.start()]);
       if (projectProfileStore) {
         const [assignments, knownProjects] = await Promise.all([projectProfileStore.load(), projectProfileStore.loadKnown()]);
         Object.assign(state, { projectAssignments: assignments, knownProjects });
@@ -1432,6 +1441,7 @@ export function createT3Plus(deps) {
     stop() {
       clearPendingSettle();
       watcher.stop();
+      projectFilter?.stop();
       workspace.stop();
       floatingPreview.stop();
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();

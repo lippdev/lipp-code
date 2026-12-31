@@ -274,6 +274,7 @@ export const STORAGE_KEYS = Object.freeze({
   assistantGroup: "t3plus.assistantGroup.v1",
   /** Project -> profile choices made in dither-code, on top of t3plus.json (projectProfiles.js). */
   projectProfiles: "t3plus.projectProfiles.v1",
+  projectPresets: "lipp.projectPresets.v1",
   /** Project folders seen in the sidebar, so Settings can list them. */
   knownProjects: "t3plus.knownProjects.v1",
   /** Encoded bot faces, reused across page loads (artCache.js). Never synced or exported. */

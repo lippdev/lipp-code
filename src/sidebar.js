@@ -28,7 +28,7 @@ export function findSidebarInner(doc) {
 export function findProfileBarSlot(inner) {
   const content = inner?.querySelector(T3_SELECTORS.sidebarContent);
   if (!content) return null;
-  const isBar = (el) => el?.id === T3PLUS.profileBarId || el?.id === "lipp-bots-launcher";
+  const isBar = (el) => el?.id === T3PLUS.profileBarId || el?.id === "lipp-bots-launcher" || el?.id === "lipp-project-filter";
   const previous = (el) => {
     let prev = el.previousElementSibling;
     while (isBar(prev)) prev = prev.previousElementSibling;
@@ -72,7 +72,11 @@ export function scanSidebar(inner) {
     // T3's list motion fades removed rows out as inert, aria-hidden clones; skip them.
     if (li && li.hasAttribute("inert") && li.getAttribute("aria-hidden") === "true") continue;
     if (id.startsWith(SIDEBAR_ROW_PREFIX.folder)) {
-      if (li) folders.set(id.slice(SIDEBAR_ROW_PREFIX.folder.length), { li, row });
+      const parent = row.getAttribute("data-sidebar-parent");
+      if (li && parent && id === parent + ":more") {
+        const folder = folders.get(parent.slice(SIDEBAR_ROW_PREFIX.folder.length));
+        if (folder) folder.more = li;
+      } else if (li) folders.set(id.slice(SIDEBAR_ROW_PREFIX.folder.length), { li, row });
       continue;
     }
     if (id.startsWith(SIDEBAR_ROW_PREFIX.shelf)) {
@@ -251,7 +255,10 @@ export function computeProfileVisibility(scan, profile, { routeThreadKey = null,
     }
   }
   for (const [key, folder] of scan.folders) {
-    if (!profileIncludesProject(profile, key) && !visibleFolders.has(key)) hidden.add(folder.li);
+    if (!profileIncludesProject(profile, key) && !visibleFolders.has(key)) {
+      hidden.add(folder.li);
+      if (folder.more) hidden.add(folder.more);
+    }
   }
   for (const [id, li] of scan.shelves) {
     const counts = childCounts.get(id);
