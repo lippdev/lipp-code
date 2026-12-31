@@ -1,8 +1,9 @@
 import { T3_SELECTORS as T } from "./config.js";
 import { createBuilder, syncAttr } from "./dom.js";
-import { COLORS, FACES, captainStatus, normalizeCaptains, outlineId, readGroups } from "./captainModel.js";
+import { COLORS, FACES, captainStatus, normalizeCaptains, outlineId, readGroups, workQueues } from "./captainModel.js";
 import { captainPortrait, createCaptainPanel, states } from "./captainPanel.js";
 import { createCaptainShelf } from "./captainShelf.js";
+import { createCaptainWork } from "./captainWork.js";
 import { routerNavigate } from "./assistantHome.js";
 import { threadPath, threadKeyFromPath } from "./threadKey.js";
 import { routePath } from "./route.js";
@@ -14,6 +15,8 @@ export function createCaptains({ doc, win, store, demo }) {
   let unsubscribe;
   let unsubscribeView;
   let unsubscribeMotion;
+  let unsubscribeDeliveries;
+  let deliveries = [];
   let view = null;
   let animate = true;
   let menu;
@@ -22,13 +25,13 @@ export function createCaptains({ doc, win, store, demo }) {
   let decorated = false;
   const controller = new win.AbortController();
   const capture = { capture: true, signal: controller.signal };
-  const snapshot = (includeInbox = false) => {
-    const { groups, membership, inbox } = readGroups(doc, saved, includeInbox);
+  const snapshot = (collectThreads = false) => {
+    const { groups, membership, threads } = readGroups(doc, saved, collectThreads);
     const captains = saved.map((item) => ({
       ...item, name: groups.get(item.id)?.name || item.name,
       moved: membership.has(item.key) && membership.get(item.key) !== item.id,
     }));
-    return { groups, captains, inbox };
+    return { groups, captains, threads, deliveries, queues: collectThreads ? workQueues(threads, deliveries) : null };
   };
 
   function go(key, group) {
@@ -96,8 +99,23 @@ export function createCaptains({ doc, win, store, demo }) {
       sync();
     },
   };
+  async function saveDelivery(before, after) {
+    const current = await store.deliveries.load();
+    if (!active || demo()) return;
+    const existing = current.find((d) => d.id === (before ?? after).id) ?? null;
+    if (JSON.stringify(existing) !== JSON.stringify(before)) {
+      deliveries = current;
+      sync();
+      throw new Error("Essa entrega mudou em outra janela. Abra de novo para ver a versão atual.");
+    }
+    const next = !before ? [after, ...current] : !after ? current.filter((d) => d.id !== before.id)
+      : current.map((d) => d.id === before.id ? after : d);
+    deliveries = await store.deliveries.save(next);
+    sync();
+  }
   const panel = createCaptainPanel({ doc, win, snapshot, update, go, toggle, assign, getView, changeView, motion });
-  const shelf = createCaptainShelf({ doc, win, snapshot, go, panel, changeView });
+  const work = createCaptainWork({ doc, win, snapshot, go, save: saveDelivery });
+  const shelf = createCaptainShelf({ doc, snapshot, go, panel, work, changeView });
 
   function clear() {
     decorated = false;
@@ -110,11 +128,13 @@ export function createCaptains({ doc, win, store, demo }) {
     if (demo()) {
       dismiss();
       panel.close();
+      work.close();
       shelf.detach();
       if (decorated) clear();
       return;
     }
     if (!saved.length && !panel.visible() && !view && !doc.querySelector(T.groupHeader)) {
+      work.close();
       shelf.detach();
       if (decorated) clear();
       return;
@@ -123,6 +143,8 @@ export function createCaptains({ doc, win, store, demo }) {
     const marked = new Set();
     const current = threadKeyFromPath(routePath(win));
     const grid = shelf.sync(getView(), state, current, animate);
+    if (grid) work.refresh(state);
+    else work.close();
     for (const captain of state.captains) {
       const group = state.groups.get(captain.id);
       if (!group || captain.moved) continue;
@@ -209,7 +231,7 @@ export function createCaptains({ doc, win, store, demo }) {
     const header = row.matches(T.groupHeader);
     const { id } = outlineId(header ? row.dataset.sidebarRow : row.dataset.sidebarParent) ?? {};
     if (!id) return;
-    const { groups, captains } = snapshot();
+    const { groups, captains, threads } = snapshot(getView() === "captains");
     const group = groups.get(id);
     const captain = captains.find((c) => c.id === id);
     const key = row.dataset.sidebarRow;
@@ -229,6 +251,9 @@ export function createCaptains({ doc, win, store, demo }) {
     if (captain) {
       if (!captain.moved) actions.push(["Abrir capitão", () => go(captain.key, group)]);
       actions.push(["Gerenciar capitão", () => panel.open(id)]);
+    }
+    if (!header && threads.has(key)) {
+      actions.push(["Acompanhar entrega", () => work.add(key)]);
     }
     popup(row, event, actions);
   }
@@ -259,12 +284,14 @@ export function createCaptains({ doc, win, store, demo }) {
     async start() {
       active = true;
       clear();
-      [saved, view, animate] = await Promise.all([
+      [saved, view, animate, deliveries] = await Promise.all([
         store.load().catch(() => []), store.view.load().catch(() => null), store.motion.load().catch(() => true),
+        store.deliveries.load().catch(() => []),
       ]);
       unsubscribe = store.subscribe((list) => { saved = list; sync(); });
       unsubscribeView = store.view.subscribe((next) => { view = next; sync(); });
       unsubscribeMotion = store.motion.subscribe((next) => { animate = next; sync(); });
+      unsubscribeDeliveries = store.deliveries.subscribe((next) => { deliveries = next; sync(); });
       doc.addEventListener("contextmenu", context, capture);
       doc.addEventListener("click", click, capture);
       doc.addEventListener("pointerdown", (e) => { if (!menu?.contains(e.target)) dismiss(); }, capture);
@@ -287,9 +314,11 @@ export function createCaptains({ doc, win, store, demo }) {
       unsubscribe?.();
       unsubscribeView?.();
       unsubscribeMotion?.();
+      unsubscribeDeliveries?.();
       controller.abort();
       dismiss();
       panel.close();
+      work.close();
       shelf.detach();
       clear();
     },

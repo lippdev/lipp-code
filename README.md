@@ -16,7 +16,13 @@ In the native T3 sidebar, right-click a conversation inside a group and choose *
 
 Use the grid or list button beside Search to switch views. Lipp Code opens **Capitães** when you have a captain and remembers an explicit choice on this device. The grid shows one portrait per assigned group, with the native thread list below. **Original** keeps the small portrait in the group header. Both views share the same profiles.
 
-In **Capitães**, **Entrada** lists loaded open chats, **Em atividade** shows ongoing work and pending decisions, and **Agenda** opens T3's scheduled tasks. Search temporarily hides the grid.
+The **Capitães** sidebar separates requests for your attention from ongoing work. Search temporarily hides the grid.
+
+- **Precisa de você** shows approvals, questions, failures, usage limits and deliveries marked **Em revisão**. Click a request to open its conversation in T3.
+- **Em atividade** shows running and waiting conversations. Both lists use the open threads T3 has loaded and exclude settled and snoozed chats.
+- **Entregas** tracks milestones across **Jogo**, **Open source** and **Produto**. Use **Nova entrega** or right-click an open chat in a group and select **Acompanhar entrega**. Give it a project and title, optionally link a conversation and add acceptance criteria. Filter by area and project, click a title to edit it, or change the stage directly. Completed items remain under **Concluídas** and can be reopened.
+
+Delivery stages are manual. Records and thread links stay on this device, outside appearance backups. Changing or deleting a delivery leaves T3 chats and repositories untouched.
 
 All 24 grid portraits blink and have their own pixel animations. These gestures are decorative. The status dot still shows the group's activity. Use the sliders beside **Capitães** and uncheck **Animar capitães** to keep the portraits still on this device. The grid respects reduced motion in your system settings. Small portraits in **Original** stay still.
 

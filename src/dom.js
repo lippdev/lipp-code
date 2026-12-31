@@ -14,9 +14,12 @@ export function createBuilder(doc) {
 
 /** Lucide icons (ISC) used by the details widgets, matching T3's own icons. */
 const ICONS = {
-  "inbox": [["path", { d: "M4 13 8 5h8l5 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5h6l2 3h3l2-3h5" }]],
+  "decision": [["path", { d: "M21 11a9 9 0 0 1-9 9H5l-3 2 1.7-5.2A9 9 0 1 1 21 11ZM12 7v5m0 3h.01" }]],
   "list-checks": [["path", { d: "m3 6 2 2 4-4m-6 12 2 2 4-4M13 6h8m-8 10h8" }]],
-  "calendar": [["rect", { x: 3, y: 5, width: 18, height: 16, rx: 2 }], ["path", { d: "M7 3v4m10-4v4M3 10h18M8 14h.01m4 0h.01m4 0h.01M8 17h.01m4 0h.01" }]],
+  "milestone": [["path", { d: "M5 21V4c5-5 9 5 15 0v11c-6 5-10-5-15 0" }]],
+  "game": [["path", { d: "M8 6h8c3 0 4 2 5 7l1 4c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-4c1-5 2-7 5-7Zm0 4v4m-2-2h4m5 1h.01m2-2h.01" }]],
+  "oss": [["path", { d: "M6 8v8m12-8v2q0 3-3 3h-5q-4 0-4 3" }], ...[[6,5],[6,19],[18,5]].map(([cx,cy]) => ["circle", { cx, cy, r: 2.5 }])],
+  "product": [["path", { d: "m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5" }]],
   "plus": [["path", { d: "M5 12h14M12 5v14" }]],
   "sliders": [["path", { d: "M3 5h12m3 0h3M3 12h4m3 0h11M3 19h10m3 0h5M15 3v4M9 10v4m5 3v4" }]],
   "grid": [[3,3],[14,3],[3,14],[14,14]].map(([x,y]) => ["rect", { x, y, width: 7, height: 7, rx: 1.2 }]),

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDom, createFakeChromeStorage, settle } from "./helpers.js";
-import { createCaptainStore, COLORS, FACES } from "../src/captainModel.js";
+import { createCaptainStore, COLORS, FACES, normalizeDeliveries } from "../src/captainModel.js";
 import { SPRITES } from "../src/captainSprites.js";
 import { POSES } from "../src/captainPoses.js";
 import { createCaptains } from "../src/captains.js";
@@ -136,16 +136,118 @@ test("search, screenshot mode and remounts do not steal native rows or leave dup
   assert.equal(doc.querySelectorAll(".lipp-s-links,.lipp-s-switch").length, 2);
 });
 
-test("real open and working counts exclude settled threads, and Agenda opens the native T3 route", async (t) => {
-  const { get, press, win } = await fixture(t);
-  assert.equal(get('.lipp-s-links [aria-label="Entrada"] small').textContent, "4");
-  assert.equal(get('.lipp-s-links [aria-label="Em atividade"] small').textContent, "3");
+test("requests and failures leave the running list and update in place, with no settled threads", async (t) => {
+  const { get, press, ctrl } = await fixture(t);
+  assert.doesNotMatch(get(".lipp-s-links").textContent, /Entrada|Agenda/);
+  assert.equal(get('.lipp-s-links [aria-label="Precisa de você"] small').textContent, "1");
+  assert.equal(get('.lipp-s-links [aria-label="Em atividade"] small').textContent, "2");
   await press("Em atividade");
   assert.match(get("dialog").textContent, /Avulsa/);
-  assert.doesNotMatch(get("dialog").textContent, /Fase antiga|Divulgação/);
+  assert.doesNotMatch(get("dialog").textContent, /Arte|Fase antiga|Divulgação/);
   await press("Fechar");
-  await press("Agenda");
-  assert.equal(win.location.pathname, "/settings/scheduled-tasks");
+  await press("Precisa de você");
+  assert.match(get("dialog").textContent, /Perguntas1Arte/);
+  assert.doesNotMatch(get("dialog").textContent, /Avulsa|Fase antiga|Planejamento/);
+  const busy = get('[data-sidebar-row="env1:loose"]');
+  busy.setAttribute("aria-label", "Avulsa, Approval, Tools");
+  busy.setAttribute("aria-busy", "true");
+  get('[data-sidebar-row="env2:past"]').setAttribute("aria-label", "Fase antiga, Input, Game");
+  get('[data-sidebar-row="env1:plan"]').setAttribute("aria-label", "Planejamento, Failed, Game");
+  ctrl.sync();
+  assert.match(get("dialog").textContent, /Aprovações1Avulsa/);
+  assert.match(get("dialog").textContent, /Falhas e limites1Planejamento/);
+  assert.doesNotMatch(get("dialog").textContent, /Fase antiga/);
+  assert.equal(get('.lipp-s-links [aria-label="Precisa de você"] small').textContent, "3");
+  assert.equal(get('.lipp-s-links [aria-label="Em atividade"] small').textContent, "");
+  let opened = false;
+  busy.onclick = () => { opened = true; };
+  get(".lipp-w-thread").click();
+  assert.ok(opened);
+  assert.equal(get("dialog"), null);
+});
+
+test("deliveries connect to chats, stay local across reloads and leave the review queue on completion", async (t) => {
+  const { win, get, press, ctrl, create, store } = await fixture(t);
+  const member = get('[data-sidebar-row="env2:art"]');
+  member.dispatchEvent(new win.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await press("Acompanhar entrega");
+  assert.equal(get('select[aria-label="Conversa"]').value, "env2:art");
+  assert.equal(get("form input[list]").value, "Game");
+  get('[aria-label="Área"]').value = "game";
+  get('[aria-label="Etapa"]').value = "review";
+  get("form input[maxlength='140']").value = "Demo 1";
+  get("form textarea").value = "Salvar no checkpoint";
+  await press("Criar entrega");
+  assert.equal(get('.lipp-s-links [aria-label="Precisa de você"] small').textContent, "2");
+  assert.equal(get('.lipp-s-links [aria-label="Entregas"] small').textContent, "1");
+  assert.equal(EXPORTED_KEYS.includes(STORAGE_KEYS.deliveries), false);
+  assert.doesNotMatch(JSON.stringify(await store.deliveries.load()), /Arte|Planejamento/);
+  ctrl.stop();
+  const next = create();
+  await next.start();
+  try {
+    await press("Precisa de você");
+    assert.match(get("dialog").textContent, /Salvar no checkpoint/);
+    let opened = false;
+    member.onclick = () => { opened = true; };
+    await press("Abrir conversa de Demo 1");
+    assert.ok(opened);
+    await press("Precisa de você");
+    const stage = get('[aria-label="Etapa de Demo 1"]');
+    stage.value = "done";
+    stage.dispatchEvent(new win.Event("change"));
+    await settle();
+    assert.equal(get(".lipp-w-item"), null);
+    assert.equal(get('.lipp-s-links [aria-label="Precisa de você"] small').textContent, "1");
+    await press("Fechar");
+    await press("Entregas");
+    await press("Concluídas");
+    await press("Editar Demo 1");
+    await press("Excluir");
+    await press("Confirmar exclusão");
+    assert.deepEqual(await store.deliveries.load(), []);
+    assert.ok(member.isConnected);
+  } finally { next.stop(); }
+});
+
+test("project filters, private drafts and concurrent edits on the delivery board", async (t) => {
+  const { get, doc, win, press, store, setDemo } = await fixture(t);
+  const repos = Array.from({ length: 5 }, (_, i) => ({
+    id: "lib" + i, area: "oss", project: "Repo " + i, title: "Release " + i, stage: "doing",
+  }));
+  const product = { id: "signup", area: "product", project: "Web", title: "Cadastro", stage: "next" };
+  await store.deliveries.save([...repos, product]);
+  await press("Entregas");
+  await press("Open source");
+  assert.equal(doc.querySelectorAll(".lipp-w-item").length, 5);
+  const projects = get('[aria-label="Filtrar por projeto"]');
+  projects.value = "Repo 3";
+  projects.dispatchEvent(new win.Event("change"));
+  assert.equal(doc.querySelectorAll(".lipp-w-item").length, 1);
+  await press("Editar Release 3");
+  get("textarea").value = "unfinished";
+  repos[3].title = "Edited elsewhere";
+  await store.deliveries.save([...repos, product]);
+  await press("Salvar");
+  assert.equal(get("textarea").value, "unfinished");
+  assert.match(get('[role="status"]').textContent, /outra janela/);
+  assert.equal((await store.deliveries.load())[3].title, "Edited elsewhere");
+  await press("Cancelar");
+  await press("Produto");
+  await press("Editar Cadastro");
+  get("textarea").value = "Aprovado pelo time";
+  await press("Salvar");
+  assert.equal((await store.deliveries.load()).at(-1).criteria, "Aprovado pelo time");
+  setDemo(true);
+  assert.equal(get(".lipp-work,.lipp-s-links"), null);
+});
+
+test("delivery storage accepts only known stages and safe thread keys", () => {
+  const base = { id: "v1", project: "SDK", area: "oss", title: "  v1  ", stage: "next" };
+  assert.deepEqual(normalizeDeliveries([null, { ...base, area: "constructor" }, { ...base, stage: "bad" }]), []);
+  assert.deepEqual(normalizeDeliveries([{ ...base, key: "abc:..", transcript: "ignored" }]), [
+    { ...base, title: "v1", criteria: "", key: "" },
+  ]);
 });
 
 test("plus only offers unassigned groups, aliases stay local, and profile edits keep the grid order", async (t) => {

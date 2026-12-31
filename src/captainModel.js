@@ -3,7 +3,7 @@ import { STORAGE_KEYS, T3_SELECTORS as T } from "./config.js";
 import { createKeyStore } from "./storage.js";
 import { readRowTitle } from "./sidebar.js";
 import { threadKeyFromPath, threadPath } from "./threadKey.js";
-import { parseRowStatus } from "./threadStatus.js";
+import { parseRowStatus, requestKind } from "./threadStatus.js";
 import { FACES } from "./captainSprites.js";
 
 export { FACES };
@@ -29,12 +29,32 @@ export function normalizeCaptains(value) {
   return Array.from(byGroup.values());
 }
 
-// Separate from appearance backups. Neither chat titles nor messages are persisted.
+export const AREAS = { game: "Jogo", oss: "Open source", product: "Produto" };
+export const STAGES = { review: "Em revisão", doing: "Em andamento", next: "A seguir", done: "Concluída" };
+
+// An explicit, local planning record. Never copy chat history or a whole T3 row.
+export function normalizeDeliveries(value) {
+  const records = new Map();
+  for (const item of Array.isArray(value) ? value : []) {
+    if (!validId(item?.id) || typeof item.area !== "string" || typeof item.stage !== "string" ||
+        !Object.hasOwn(AREAS, item.area) || !Object.hasOwn(STAGES, item.stage)) continue;
+    const title = bounded(item.title, 140);
+    const project = bounded(item.project, 100);
+    if (title && project) records.set(item.id, {
+      id: item.id, area: item.area, project, title, stage: item.stage,
+      criteria: bounded(item.criteria, 800), key: validKey(item.key) ? item.key : "",
+    });
+  }
+  return [...records.values()];
+}
+
+// Separate from appearance backups.
 export const createCaptainStore = (area, changed) => ({
   ...createKeyStore(area, changed, STORAGE_KEYS.captains, normalizeCaptains),
   view: createKeyStore(area, changed, STORAGE_KEYS.captainView, (value) =>
     ["original", "captains"].includes(value) ? value : null),
   motion: createKeyStore(area, changed, STORAGE_KEYS.captainMotion, (value) => value !== false),
+  deliveries: createKeyStore(area, changed, STORAGE_KEYS.deliveries, normalizeDeliveries),
 });
 
 export function outlineId(key) {
@@ -51,12 +71,36 @@ function activity(thread) {
   return "idle";
 }
 
+function readMember(row, key, section, known) {
+  const title = readRowTitle(row).title || known?.title || "Sem título";
+  const ariaLabel = row.getAttribute("aria-label") || "";
+  const parsed = parseRowStatus(ariaLabel, title);
+  const busy = row.getAttribute("aria-busy") === "true" || section === "working";
+  // T3 can keep aria-busy on while the agent is asking for approval.
+  const status = parsed !== "idle" ? parsed : known?.status === "attention" ? "attention"
+    : busy ? "working" : known?.status ?? "idle";
+  const suffix = ariaLabel.startsWith(title + ", ") ? ariaLabel.slice(title.length + 2) : "";
+  const project = parsed === "idle" ? suffix : suffix.split(", ").slice(1).join(", ");
+  return { key, row, title, section, status, project, request: requestKind({ title, ariaLabel }) };
+}
+
+export function workQueues(threads, deliveries) {
+  const attention = [];
+  const running = [];
+  for (const item of threads.values()) {
+    if (item.status === "attention" || item.status === "failed") attention.push(item);
+    else if (item.status === "working" || item.status === "waiting") running.push(item);
+  }
+  const reviews = deliveries.filter((d) => d.stage === "review");
+  return { attention, running, reviews, openCount: deliveries.filter((d) => d.stage !== "done").length };
+}
+
 // Use only metadata T3 has loaded. A collapsed section on desktop still exposes
 // its outline. The isolated extension world falls back to the native DOM rows.
-export function readGroups(doc, captains = [], includeInbox = false) {
+export function readGroups(doc, captains = [], collectThreads = false) {
   const groups = new Map();
   const membership = new Map();
-  const inbox = new Map();
+  const threads = new Map();
   const groupFor = (id) => {
     if (!groups.has(id)) groups.set(id, { id, name: "", headers: [], members: new Map(), partial: false });
     return groups.get(id);
@@ -86,12 +130,10 @@ export function readGroups(doc, captains = [], includeInbox = false) {
       if (!parent) {
         // Project folders and the search view can omit the outline.
         if (row.closest("[inert]")) continue;
-        if (includeInbox && validKey(key) && row.closest(T.threadItem)?.dataset.threadItem === key) {
+        if (collectThreads && validKey(key) && row.closest(T.threadItem)?.dataset.threadItem === key) {
           const section = row.closest(T.threadItem).dataset.sidebarSection || row.dataset.sidebarParent?.split(":")[1];
           if (!["settled", "snoozed"].includes(section)) {
-            const { title } = readRowTitle(row);
-            const status = parseRowStatus(row.getAttribute("aria-label"), title);
-            inbox.set(key, { key, row, title: title || "Sem título", status: section === "working" || row.getAttribute("aria-busy") === "true" ? "working" : status });
+            threads.set(key, readMember(row, key, section));
           }
         }
         if (!captains.some((c) => c.key === key)) continue;
@@ -102,22 +144,18 @@ export function readGroups(doc, captains = [], includeInbox = false) {
       if (!validKey(key) || row.closest("[inert]") || row.closest(T.threadItem)?.dataset.threadItem !== key) continue;
       membership.set(key, parent.id);
       const group = groupFor(parent.id);
-      const known = group.members.get(key);
-      const { title } = readRowTitle(row);
-      const status = parseRowStatus(row.getAttribute("aria-label"), title);
-      group.members.set(key, {
-        key, row, section: parent.section, title: title || known?.title || "Sem título",
-        status: row.getAttribute("aria-busy") === "true" ? "working" : status === "idle" ? known?.status ?? status : status,
-      });
+      group.members.set(key, readMember(row, key, parent.section, group.members.get(key)));
     }
   }
   for (const group of groups.values()) {
     for (const [key, member] of group.members) {
       if (membership.get(key) !== group.id) group.members.delete(key);
-      else if (includeInbox && !["settled", "snoozed"].includes(member.section)) inbox.set(key, member);
+      else if (collectThreads && !["settled", "snoozed"].includes(member.section)) {
+        threads.set(key, { ...member, groupName: group.name });
+      }
     }
   }
-  return { groups, membership, inbox };
+  return { groups, membership, threads };
 }
 
 export function captainStatus(group) {

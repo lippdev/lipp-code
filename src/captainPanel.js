@@ -192,22 +192,6 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle, ass
     }
   }
 
-  function inbox(working) {
-    selected = null;
-    const box = frame(working ? "Em atividade" : "Entrada");
-    const { inbox } = snapshot(true);
-    for (const member of inbox.values()) {
-      if (working && !isActive(member)) continue;
-      const item = button(text("span", member.title), () => {
-        close();
-        go(member.key, { members: inbox });
-      }, "lipp-c-row");
-      item.append(text("small", states[member.status], "lipp-c-state lipp-c-" + member.status));
-      box.append(item);
-    }
-    if (!box.children.length) box.append(hint(working ? "Nenhuma conversa em atividade." : "Nenhuma conversa em aberto."));
-  }
-
   function open(id, view = "team", command = "setup") {
     const state = snapshot();
     const captain = state.captains.find((item) => item.id === id);
@@ -431,7 +415,5 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle, ass
     }, "lipp-c-primary");
     box.append(field("Comando", command), controls, review, hint("Cole no chat principal e envie para executar. Nada é enviado automaticamente."), submit);
   }
-  return { open, close, error, refresh, visible, replace, pick, inbox };
+  return { open, close, error, refresh, visible, replace, pick };
 }
-
-export const isActive = (member) => ["working", "waiting", "attention"].includes(member.status);

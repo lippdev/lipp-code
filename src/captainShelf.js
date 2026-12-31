@@ -1,12 +1,11 @@
 import { T3_SELECTORS as T } from "./config.js";
 import { createBuilder, icon, setText, syncAttr } from "./dom.js";
 import { captainStatus } from "./captainModel.js";
-import { captainPortrait, isActive, states } from "./captainPanel.js";
-import { routerNavigate } from "./assistantHome.js";
+import { captainPortrait, states } from "./captainPanel.js";
 
 // Work with the fixed search header and the scrollable list as two separate
 // slots. All native groups, threads, drag targets and keyboard handlers stay put.
-export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }) {
+export function createCaptainShelf({ doc, panel, work, snapshot, go, changeView }) {
   const h = createBuilder(doc);
   const control = (label, glyph, press, className = "") => {
     const button = h("button", {
@@ -21,12 +20,13 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
     if (count) button.append(count);
     return button;
   };
-  const total = h("small");
+  const pending = h("small", { class: "lipp-s-pending" });
   const working = h("small");
-  const links = h("nav", { class: "lipp-s-links", "aria-label": "Atalhos de conversas" }, [
-    shortcut("Entrada", "inbox", () => panel.inbox(false), total),
-    shortcut("Em atividade", "list-checks", () => panel.inbox(true), working),
-    shortcut("Agenda", "calendar", () => routerNavigate(win, "/settings/scheduled-tasks")),
+  const deliveries = h("small");
+  const links = h("nav", { class: "lipp-s-links", "aria-label": "Trabalho" }, [
+    shortcut("Precisa de você", "decision", () => work.open("attention"), pending),
+    shortcut("Em atividade", "list-checks", () => work.open("running"), working),
+    shortcut("Entregas", "milestone", () => work.open("board"), deliveries),
   ]);
   const back = control("Usar visão original", "list", () => changeView("original"), "lipp-s-switch");
   const show = control("Mostrar capitães", "grid", () => changeView("captains"), "lipp-s-switch");
@@ -212,8 +212,10 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
       if (action.parentElement === content) action.after(shelf);
       else content.prepend(shelf);
     }
-    setText(total, String(state.inbox.size));
-    setText(working, String([...state.inbox.values()].filter(isActive).length));
+    const { attention, reviews, running, openCount } = state.queues;
+    setText(pending, String(attention.length + reviews.length || ""));
+    setText(working, String(running.length || ""));
+    setText(deliveries, String(openCount || ""));
     renderTiles(state, current, animate);
     sections(state, content);
     return true;

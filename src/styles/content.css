@@ -423,6 +423,117 @@
 .lipp-c-panel .lipp-c-quick input { flex: 0 0 112px; }
 .lipp-c-panel .lipp-c-body > .lipp-c-primary { width: 100%; }
 
+/* Captain work views use the same surface and keyboard controls as the profile. */
+.lipp-s-links .lipp-s-pending:not(:empty) { color: var(--warning-foreground, #cf8b2c); font-weight: 650; }
+.lipp-s-links .lipp-s-control > span { text-align: start; line-height: 1.2; }
+.lipp-c-panel.lipp-work {
+  --w-amber: color-mix(in srgb, #da952e 79%, currentColor);
+  --w-blue: color-mix(in srgb, #4b99e5 80%, currentColor);
+  --w-green: color-mix(in srgb, #27ae83 80%, currentColor);
+  --w-red: color-mix(in srgb, #e46463 82%, currentColor);
+  width: min(554px, 95vw);
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 24px 80px #0004;
+}
+.lipp-work[open] { display: flex; flex-direction: column; }
+.lipp-work[data-page="board"] { width: min(820px, 95vw); }
+.lipp-work header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 14px 15px 22px;
+  border-bottom: 1px solid var(--lc-line);
+}
+.lipp-work header > .t3plus-icon { width: 19px; height: 19px; color: var(--lc-muted); }
+.lipp-work h2 { margin: 0 auto 0 0; font: 600 17px/1.25 var(--font-sans, system-ui); letter-spacing: -.025em; }
+.lipp-work .lipp-c-close { padding: 0; font-size: 21px; width: 30px; height: 30px; color: var(--lc-muted); }
+.lipp-work .lipp-c-primary { background: var(--foreground, CanvasText); color: var(--background, Canvas); font-weight: 550; }
+.lipp-work .lipp-c-primary:hover { background: color-mix(in srgb, var(--foreground, CanvasText) 85%, transparent); }
+.lipp-w-body { min-height: 0; overflow: auto; padding: 19px 22px 23px; overscroll-behavior: contain; }
+.lipp-work[data-page="board"] .lipp-w-body { padding: 0; display: grid; grid-template-columns: 172px minmax(0,1fr); }
+.lipp-work nav {
+  background: color-mix(in srgb, var(--sidebar, var(--background, Canvas)) 55%, transparent);
+  border-inline-end: 1px solid var(--lc-line);
+  padding: 17px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.lipp-work nav button { justify-content: flex-start; color: var(--lc-muted); padding: 9px 10px; }
+.lipp-work nav button[aria-pressed=true] { color: inherit; background: var(--lc-hover); font-weight: 550; }
+.lipp-work nav button:last-child { margin-top: 14px; }
+.lipp-work nav small { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.lipp-w-results { min-width: 0; padding: 18px 24px 24px; min-height: 314px; }
+.lipp-work select { text-overflow: ellipsis; cursor: pointer; }
+.lipp-work .lipp-w-results > select { margin: 0 0 19px; width: min(100%, 228px); padding: 5px 8px; font-size: 12px; }
+.lipp-work [data-tone="doing"] { --tone: var(--w-blue); }
+.lipp-work [data-tone="review"] { --tone: var(--w-amber); }
+.lipp-work [data-tone="error"] { --tone: var(--w-red); }
+.lipp-work [data-tone="done"] { --tone: var(--w-green); }
+.lipp-work section + section { margin-block-start: 21px; }
+.lipp-work h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 550 12.5px/1.4 var(--font-sans, system-ui);
+  margin: 0 0 6px;
+  color: var(--tone, var(--lc-muted));
+}
+.lipp-work h3::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: currentColor; }
+.lipp-work h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg,var(--lc-line),transparent); }
+.lipp-work h3 span { color: var(--lc-muted); font-size: 11px; font-weight: 400; }
+.lipp-work .lipp-w-label, .lipp-work .lipp-w-thread {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  padding: 9px 8px;
+  margin-inline-start: -8px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.lipp-work .lipp-w-thread { width: calc(100% + 16px); }
+.lipp-work .lipp-w-thread > svg, .lipp-work .lipp-w-jump { color: var(--lc-muted); flex-shrink: 0; }
+.lipp-work strong { font-size: 14px; font-weight: 550; line-height: 1.4; }
+.lipp-work small { font-size: 12px; }
+.lipp-w-thread small { display: block; margin-top: 2px; }
+.lipp-w-item { min-width: 0; display: flex; align-items: center; gap: 6px; }
+.lipp-w-item + .lipp-w-item { border-top: 1px solid var(--lc-line); }
+.lipp-w-label small { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.lipp-w-label small svg { flex: none; }
+.lipp-w-item[data-area="game"] small svg { color: var(--w-green); }
+.lipp-w-item[data-area="oss"] small svg { color: var(--w-blue); }
+.lipp-w-item[data-area="product"] small svg { color: var(--w-amber); }
+.lipp-w-criteria { display: block; font-size: 12px; margin-top: 4px; color: var(--lc-muted); white-space: pre-line; }
+.lipp-work .lipp-w-item select { flex: none; width: 130px; font-size: 12px; margin: 0; padding: 5px; background: transparent; }
+.lipp-work .lipp-w-item option { color: var(--foreground, CanvasText); background: var(--background, Canvas); }
+.lipp-w-empty, .lipp-w-start p { color: var(--lc-muted); line-height: 1.55; margin: 4px 0; }
+.lipp-w-start { margin: 3px 0 20px; }
+.lipp-work form { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+.lipp-work form label { font-weight: 500; min-width: 0; }
+.lipp-work .lipp-w-pair { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.lipp-w-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 3px; }
+.lipp-w-actions .lipp-c-danger { margin-inline-end: auto; }
+.lipp-w-notice:not(:empty) { font-size: 12px; color: var(--lc-muted); border-top: 1px solid var(--lc-line); padding: 12px 22px; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .lipp-work[data-page="board"] .lipp-w-body { display: block; }
+  .lipp-work nav { border: 0; border-bottom: 1px solid var(--lc-line); flex-direction: row; flex-wrap: wrap; padding: 8px; }
+  .lipp-work nav button { font-size: 12px; gap: 5px; padding: 6px; }
+  .lipp-work nav button:last-child { margin-top: 0; }
+  .lipp-work .lipp-w-results { padding: 15px; min-height: 164px; }
+}
+@media (max-width: 480px) {
+  .lipp-work header { gap: 6px; padding: 12px; }
+  .lipp-work header > .t3plus-icon { display: none; }
+  .lipp-work .lipp-w-item { align-items: center; flex-wrap: wrap; gap: 0 6px; padding-bottom: 11px; }
+  .lipp-work .lipp-w-label { flex-basis: 100%; }
+  .lipp-work .lipp-w-jump { order: 1; }
+  .lipp-w-body { padding: 16px; }
+  .lipp-w-actions { flex-wrap: wrap; }
+}
+
 /* ---------- Floating browser presentation ----------
  * T3 hooks in src/config.js: data-preview-mini-player / -resize.
  * Geometry is measured by floatingPreview.js. The browser, its event handlers,

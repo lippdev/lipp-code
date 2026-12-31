@@ -2,6 +2,12 @@
 
 Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
 
+## 0.38.0 (2026-12-31)
+
+- Replace Entrada and Agenda in the Captains sidebar with **Precisa de você** and **Entregas**. Requests for approval, questions and failures are separated from running work.
+- Track game builds, open source releases and product stories by area and project. Link a conversation, add acceptance criteria and change the stage from the board. Items in review also appear in **Precisa de você**.
+- Right-click an open grouped conversation and choose **Acompanhar entrega** to start a local record. The Original view and T3 schedules stay unchanged.
+
 ## 0.37.0 (2026-12-31)
 
 - All 24 captain portraits blink and have individual pixel animations in the grid. The mug steams and the octopus waves its tentacles. Names, status indicators and the Original view stay still.
