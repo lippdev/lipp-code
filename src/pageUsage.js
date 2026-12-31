@@ -1,3 +1,4 @@
+import { limitInstance } from "./activeCodex.js";
 import { STORAGE_KEYS, T3_SELECTORS } from "./config.js";
 import { dayKey, parseHomeFeedText, poolModel } from "./homeData.js";
 import { parseAmount } from "./usageRanges.js";
@@ -80,6 +81,10 @@ export function readLimits(doc, now) {
         // Never keep an address, should T3 ever name an account by one.
         const label = limit.name && !limit.name.includes("@") ? limit.name.slice(0, 32) : `Account ${column}`;
         if (!accounts.has(column)) accounts.set(column, { id: `${kind}-${column}`, label, plan: "", windows: [] });
+        if (kind === "codex") {
+          const id = limitInstance(button);
+          if (id) accounts.get(column).instanceId = id;
+        }
         accounts.get(column).windows.push({ ...window, usedPercent: limit.usedPercent, resetsAt: limit.resetsAt });
       });
     }
@@ -145,6 +150,18 @@ export function mergeReading(record, { limits = null, days = null, settled = tru
       && !(p[2] < point[2] && now - p[0] * 1000 < LOADING_MS));
     const last = series.at(-1);
     if (!last || last[1] !== point[1] || last[2] !== point[2] || point[0] - last[0] >= SERIES_STEP / 1000) series.push(point);
+    if (kind === "codex") {
+      // Never reuse pooled history or assign another account's points by column position.
+      next.series.byAccount = accounts.map(({ label, windows, instanceId }) => {
+        const weekly = windows.find((w) => w.kind === "weekly");
+        if (!weekly || accounts.filter((a) => a.label === label).length !== 1) return { label, points: [] };
+        const points = (record.series.byAccount?.find((a) => a.label === label && a.instanceId === instanceId)?.points ?? [])
+          .filter((p) => p.t >= now - SERIES_KEEP && p.t <= now).slice(-1999);
+        const left = 100 - weekly.usedPercent;
+        if (points.at(-1)?.left !== left || now - points.at(-1).t >= SERIES_STEP) points.push({ t: now, left, cap: 100 });
+        return { label, instanceId, points };
+      });
+    }
     next.series[kind] = series;
   }
   for (const [day, providers] of Object.entries(days?.days ?? {})) {
@@ -190,7 +207,11 @@ export function feedOf(record, now) {
     codexReset: expectedSignal(record.resets?.codex),
     claudeReset: expectedSignal(record.resets?.claude),
   }));
-  return feed && { ...feed, source: "page", readAt: { codex: at("codex"), claude: at("claude") } };
+  feed?.codex?.accounts.forEach((a, i) => {
+    const id = record.limits.codex.accounts[i].instanceId;
+    if (id) a.instanceId = id;
+  });
+  return feed && { ...feed, codexHistory: record.series.byAccount ?? [], source: "page", readAt: { codex: at("codex"), claude: at("claude") } };
 }
 
 /** The usage record in extension storage, with the home feed's load() and readCache(). */
