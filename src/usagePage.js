@@ -11,7 +11,7 @@ import { createHomeView } from "./homeWidgets.js";
 // pixels. T3's own nodes only ever get attributes and two CSS variables. The Cost
 // and Tokens tabs keep T3's layout; only their chart is dithered (usageDither.js).
 
-const POOL_KINDS = ["claude", "codex"];
+const POOL_KINDS = ["claude", "codex", "antigravity"];
 /** Limits not worth a bar: Claude's own ones for Fable and monthly spend, and a free Codex account's monthly one. */
 const HIDDEN_LIMITS = { claude: /^(fable\b|month)/i, codex: /^month/i };
 const BAR_MASKS = { "--t3plus-bar-mask": ditherFadeMaskUrl(), "--t3plus-bar-empty-mask": bayerMaskUrl(0.25) };
@@ -97,7 +97,7 @@ export function createUsagePage(doc) {
       for (const { section, kind } of sections) {
         if (!kind) continue;
         const own = cards.filter((el) => el.parentElement === section);
-        const hidden = own.filter((el) => HIDDEN_LIMITS[kind].test(el.firstElementChild?.firstElementChild?.textContent.trim() ?? ""));
+        const hidden = own.filter((el) => HIDDEN_LIMITS[kind]?.test(el.firstElementChild?.firstElementChild?.textContent.trim() ?? ""));
         // Never the whole section: an only limit stays.
         if (hidden.length < own.length) for (const el of hidden) cardValues.set(el, "hidden");
       }
@@ -106,7 +106,7 @@ export function createUsagePage(doc) {
       for (const kind of POOL_KINDS) {
         const { element, update } = graphs[kind];
         const heading = sections.find((s) => s.kind === kind)?.heading;
-        if (!heading || !withGraphs) {
+        if (!heading || !withGraphs || (kind === "antigravity" && !feed?.antigravity?.length)) {
           element.remove();
           continue;
         }

@@ -51,7 +51,7 @@ const PROVIDER_COLORS = {
 };
 const PROVIDER_LABELS = { codex: "Codex", claude: "Claude", grok: "Grok", cursor: "Cursor", opencode: "OpenCode", antigravity: "Antigravity", pi: "Pi" };
 /** Pool line colors: blue for Codex, T3's Claude orange for Claude. */
-const POOL_COLORS = { codex: "#6f9cf5", claude: "#d97757" };
+const POOL_COLORS = { codex: "#6f9cf5", claude: "#d97757", antigravity: "#8c7bd1" };
 /** An announced Codex reset and all that follows from it: a guess, so never the pool's own color (also in content.css). */
 const GUESS_COLOR = "#c084fc";
 
@@ -271,11 +271,11 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
   }
 
   function poolCard(feed, kind, now, detailed = false) {
-    const title = kind === "codex" ? (feed?.selectedLabel ? `Codex · ${feed.selectedLabel}` : "Codex pool") : "Claude pool";
+    const title = kind === "codex" ? (feed?.selectedLabel ? `Codex · ${feed.selectedLabel}` : "Codex pool") : `${PROVIDER_LABELS[kind]} pool`;
     // Seven days is the deliberately bounded zoom-out view. A pinch can then
     // focus on any day without making the chart's labels or projection vanish.
     // A new recording has no days behind it yet: the chart starts where it does.
-    const first = feed?.source === "page" ? (kind === "codex" ? feed.codexSeries : feed.claudeSeries)[0]?.t ?? now.getTime() : 0;
+    const first = feed?.source === "page" ? feed[`${kind}Series`]?.[0]?.t ?? now.getTime() : 0;
     const back = Math.min(3.5, Math.max(0.35, ((now.getTime() - first) / 86400000) * 1.05));
     const pool = poolModel(feed, kind, now.getTime(), { back, ahead: 3.5 });
     if (!pool) return card(`pool t3plus-w-${kind}`, title, "gauge", null, [empty(kind === "codex" && feed?.unmatched ? "Open Usage → Limits to refresh the selected account." : feed ? "No limits reported." : "Waiting for the home feed…")]);
@@ -571,11 +571,11 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
       for (const d of dithers) d.disconnect();
       dithers = [];
       if (variant === "pool" || variant === "limits") {
-        element.replaceChildren(poolCard(feed, model.kind === "codex" ? "codex" : "claude", now, variant === "limits"));
+        element.replaceChildren(poolCard(feed, model.kind ?? "claude", now, variant === "limits"));
         return true;
       }
       const page = feed?.source === "page";
-      if (page && !feed.readAt.codex && !feed.readAt.claude && !feed.spend.size) {
+      if (page && !feed.readAt.codex && !feed.readAt.claude && !feed.readAt.antigravity && !feed.spend.size) {
         element.replaceChildren(startCard());
         return true;
       }
@@ -593,6 +593,7 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
         : [];
       // A provider that T3's page does not list has no card to fill.
       const pools = ["codex", "claude"].filter((kind) => !page || feed.readAt[kind]);
+      if (feed?.antigravity?.length) pools.push("antigravity");
       const days = page && !feed.spend.size ? [] : [activityCard(feed, projects, now), usageCard(feed, now)];
       element.replaceChildren(...pools.map((kind) => poolCard(feed, kind, now)), ...days, ...extras);
       return true;

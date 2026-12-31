@@ -20,10 +20,15 @@ export function limitInstance(button) {
   return typeof id === "string" && !id.includes("@") ? id : null;
 }
 
-export function activeCodex(doc) {
+export function activeProvider(doc) {
   const picker = doc.querySelector(T3_SELECTORS.modelPicker);
   const props = propsOf(picker, (p) => p.activeInstanceId && Array.isArray(p.instanceEntries));
   const entry = props?.instanceEntries.find((e) => e.instanceId === props.activeInstanceId);
+  return entry ?? null;
+}
+
+export function activeCodex(doc) {
+  const entry = activeProvider(doc);
   return entry?.driverKind === "codex" ? entry : null;
 }
 

@@ -23,7 +23,7 @@ const SETTLED_MS = 20000;
 /** Points of a pool that was still loading are dropped when the fuller one follows within this time. */
 const LOADING_MS = 5 * MINUTE;
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const KINDS = ["codex", "claude"];
+const KINDS = ["codex", "claude", "antigravity"];
 /** Someone using the page is left alone until it has been still this long. */
 const STILL_MS = 1500;
 /** T3 adds each computer's numbers as they arrive, which can take a minute: read again until none is left. */
@@ -201,8 +201,9 @@ export function feedOf(record, now) {
     activity: {},
     spend,
     aiActivity,
-    limits: { claude: accounts("claude"), codex: at("codex") ? { checkedAt: new Date(at("codex")).toISOString(), accounts: accounts("codex") } : null },
+    limits: { antigravity: accounts("antigravity"), claude: accounts("claude"), codex: at("codex") ? { checkedAt: new Date(at("codex")).toISOString(), accounts: accounts("codex") } : null },
     codexSeries: record.series.codex ?? [],
+    antigravitySeries: record.series.antigravity ?? [],
     claudeSeries: record.series.claude ?? [],
     codexReset: expectedSignal(record.resets?.codex),
     claudeReset: expectedSignal(record.resets?.claude),
@@ -211,7 +212,7 @@ export function feedOf(record, now) {
     const id = record.limits.codex.accounts[i].instanceId;
     if (id) a.instanceId = id;
   });
-  return feed && { ...feed, codexHistory: record.series.byAccount ?? [], source: "page", readAt: { codex: at("codex"), claude: at("claude") } };
+  return feed && { ...feed, codexHistory: record.series.byAccount ?? [], source: "page", readAt: { codex: at("codex"), claude: at("claude"), antigravity: at("antigravity") } };
 }
 
 /** The usage record in extension storage, with the home feed's load() and readCache(). */

@@ -54,9 +54,9 @@ export function parseHomeFeedText(raw) {
     spend.set(day, Object.fromEntries(Object.entries(byProvider).map(([k, v]) => [k.slice(0, 24), [num(v?.[0]), num(v?.[1])]])));
   }
   const limits = d.limits && typeof d.limits === "object" ? d.limits : {};
-  const claude = (Array.isArray(limits.claude) ? limits.claude : []).slice(0, 8).map((c) => ({
+  const providerAccounts = (list, fallback) => (Array.isArray(list) ? list : []).slice(0, 8).map((c) => ({
     id: text(c?.id, 60),
-    label: text(c?.label, 32) || "Claude",
+    label: text(c?.label, 32) || fallback,
     plan: text(c?.plan, 40),
     checkedAt: iso(c?.checkedAt),
     windows: (Array.isArray(c?.windows) ? c.windows : []).map(cleanWindow).filter(Boolean),
@@ -86,7 +86,9 @@ export function parseHomeFeedText(raw) {
     projects,
     activity,
     spend,
-    claude,
+    claude: providerAccounts(limits.claude, "Claude"),
+    antigravity: providerAccounts(limits.antigravity, "Antigravity"),
+    antigravitySeries: series(d.antigravitySeries),
     codex,
     codexSeries: series(d.codexSeries),
     codexReset: cleanReset(d.codexReset),
@@ -392,19 +394,19 @@ export function poolModel(feed, kind, now = Date.now(), { back = 3, ahead = 3 } 
     weightOf = (a) => planWeight(a.plan) * 100;
     recorded = feed.codexSeries;
   } else {
-    accounts = feed.claude.map((c) => ({ id: c.id, label: c.label, plan: c.plan, checkedAt: c.checkedAt, windows: c.windows }));
+    accounts = (feed[kind] ?? []).map((c) => ({ id: c.id, label: c.label, plan: c.plan, checkedAt: c.checkedAt, windows: c.windows }));
     if (!accounts.some((a) => a.windows.some(isWeekly))) return null;
     accounts = accounts.filter((a) => a.windows.some(isWeekly));
     // T3 reports both Max tiers as "Claude Max".
-    weightOf = (a) => claudeWeight(a.plan) * 100;
-    recorded = feed.claudeSeries;
+    weightOf = kind === "antigravity" ? () => 100 : (a) => claudeWeight(a.plan) * 100;
+    recorded = feed[`${kind}Series`] ?? [];
   }
   const states = weeklyStates(accounts, weightOf);
   const cap = states.reduce((sum, a) => sum + a.weight, 0);
   const left = states.reduce((sum, a) => sum + a.remaining, 0);
   const from = now - back * 24 * HOUR;
   const until = now + ahead * 24 * HOUR;
-  const reset = expectedReset(feed[`${kind}Reset`], now, kind === "codex" ? "Codex" : "Claude");
+  const reset = kind === "antigravity" ? null : expectedReset(feed[`${kind}Reset`], now, kind === "codex" ? "Codex" : "Claude");
   const scheduled = weeklyRefills(states).filter((r) => r.at > now);
   const refills = reset ? scheduled.filter((r) => r.at < reset.at) : scheduled;
   const moved = reset ? states.map((a) => ({ id: a.id, label: a.label, at: reset.at + WEEK, amount: Math.round(a.weight) })) : [];
@@ -501,6 +503,7 @@ export function formatTokens(v) {
  */
 export function providerKind(label) {
   const text = String(label ?? "");
+  if (/\bantigravity\b/i.test(text)) return "antigravity";
   if (/\b(claude|opus|sonnet|haiku|fable)\b/i.test(text)) return "claude";
   if (/\b(gpt|codex|o[1-9])\b|\bgpt-|\b(sol|terra|astra)\b/i.test(text)) return "codex";
   return null;

@@ -256,7 +256,7 @@ for (const dialog of [true, false]) {
           [["Session", ""], ["Weekly", ""], [name === "Claude" ? "Monthly spend" : "Monthly", "hidden"]]);
       }
       assert.equal(graphs().length, 2, "no graph for a provider without a pool");
-      assert.equal(doc.getElementById("Antigravity").getAttribute("data-t3plus-limits-section"), "", "still in the theme");
+      assert.equal(doc.getElementById("Antigravity").getAttribute("data-t3plus-limits-section"), "antigravity", "still in the theme");
       const page = doc.querySelector('[data-t3plus-usage-page="limits"]');
       assert.match(page.style.getPropertyValue("--t3plus-bar-mask"), /svg/);
       assert.equal(doc.getElementById("threads").childElementCount, 0, "not in the sidebar's scroll area");

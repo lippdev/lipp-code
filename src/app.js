@@ -34,6 +34,7 @@ import { createUsageDither } from "./usageDither.js";
 import { createUsageReader } from "./pageUsage.js";
 import { createUsagePage } from "./usagePage.js";
 import { createDemoMode } from "./demoMode.js";
+import { activeProvider } from "./activeCodex.js";
 import { providerKind } from "./homeData.js";
 import { createDomWatcher } from "./domWatcher.js";
 import { createFloatingPreview } from "./floatingPreview.js";
@@ -732,7 +733,7 @@ export function createT3Plus(deps) {
     for (const old of doc.querySelectorAll(`[${T3PLUS.usageHiddenAttr}]`)) if (old !== section || !onHome) old.removeAttribute(T3PLUS.usageHiddenAttr);
     if (section && onHome && !section.hasAttribute(T3PLUS.usageHiddenAttr)) section.setAttribute(T3PLUS.usageHiddenAttr, "");
     const picker = doc.querySelector(T3_SELECTORS.modelPicker);
-    const kind = providerKind(picker?.getAttribute("aria-label") ?? picker?.textContent);
+    const kind = activeProvider(doc)?.driverKind === "antigravity" ? "antigravity" : providerKind(picker?.getAttribute("aria-label") ?? picker?.textContent);
     // Threads with their own details widgets (the Assistant's tasks and calendar) keep T3's usage
     // rows. Any other thread gets its provider's pool: in place of T3's usage rows, or at the end of
     // the details when T3 shows no usage section. Without a home feed, T3's rows stay.

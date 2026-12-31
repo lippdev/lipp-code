@@ -69,7 +69,7 @@ test("T3's labels: percent left, reset time and account name", () => {
 test("the Limits tab: Codex and Claude accounts by column, sessions and weeks only", () => {
   const dom = createDom("/usage", limitsHtml());
   const limits = readLimits(dom.window.document, NOW);
-  assert.deepEqual(Object.keys(limits).sort(), ["claude", "codex"]);
+  assert.deepEqual(Object.keys(limits).sort(), ["antigravity", "claude", "codex"]);
   assert.deepEqual(limits.codex.map((a) => [a.id, a.label, a.windows.map((w) => [w.kind, w.usedPercent])]), [["codex-1", "A", [["session", 60], ["weekly", 14]]], ["codex-2", "B", [["weekly", 70]]]]);
   assert.deepEqual(limits.claude[0].windows.map((w) => w.kind), ["session", "weekly"], "Fable and monthly spend are not part of the pool");
   dom.window.document.body.innerHTML = limitsHtml({ Claude: { Weekly: ["someone@example.com: 10% left"] } });
@@ -108,6 +108,10 @@ test("readings add up to the home feed's shape: pools, their line, activity and 
   const record = [{ limits }, { days: tokens }, { days: cost }].reduce((r, reading) => mergeReading(r, reading, NOW), empty);
   const feed = feedOf(record, NOW);
   assert.equal(feed.source, "page");
+  const gravity = poolModel(feed, "antigravity", NOW);
+  assert.deepEqual([gravity.left, gravity.cap], [28, 100]);
+  assert.equal(gravity.nextRefill.at, NOW + 25 * HOUR);
+  assert.equal(feed.antigravitySeries[0].left, 28);
   const pool = poolModel(feed, "codex", NOW);
   assert.deepEqual([pool.left, pool.cap], [116, 200]);
   assert.equal(pool.nextRefill.at, NOW + 52 * HOUR);
@@ -173,7 +177,7 @@ test("a computer T3 is still waiting for makes the reading incomplete", async ()
   assert.equal(complete, false);
 });
 
-for (const surface of ["web", "desktop"]) test(`${surface}: without a feed, one card starts the graphs; opening T3's Usage page once fills all four`, async () => {
+for (const surface of ["web", "desktop"]) test(`${surface}: without a feed, one card starts the graphs; opening T3's Usage page once fills all five`, async () => {
   const path = (route) => (surface === "web" ? route : `t3code://app/#${route}`);
   const HERO = `<main><div data-workspace-area="conversation"><div></div></div><div data-chat-composer-overlay="true" class="pointer-events-none absolute inset-0 z-20 flex flex-col">
     <div class="chat-composer-lane"><div data-chat-composer-stack="true"><div class="absolute bottom-full"><h1>What should we build?</h1></div>
@@ -197,13 +201,13 @@ for (const surface of ["web", "desktop"]) test(`${surface}: without a feed, one 
     await wait();
     assert.equal(page.state.metric, "Limits", "the button leads to the limits");
     await wait();
-    assert.equal(doc.querySelectorAll(".t3plus-limits-graph").length, 2, "the graphs show there right away");
+    assert.equal(doc.querySelectorAll(".t3plus-limits-graph").length, 3, "the graphs show there right away");
     for (const metric of ["Tokens", "Cost"]) { page.state.metric = metric; page.render(); await wait(); }
 
     dom.reconfigure({ url: surface === "web" ? "https://app.t3.codes/draft/abc" : path("/draft/abc") });
     doc.body.innerHTML = HERO;
     await wait();
-    assert.deepEqual(titles(), ["Codex pool", "Claude pool", "Activity", "Usage"]);
+    assert.deepEqual(titles(), ["Codex pool", "Claude pool", "Antigravity pool", "Activity", "Usage"]);
     assert.ok(storage.area.data.get(STORAGE_KEYS.pageUsage).series.codex.length);
   } finally {
     app.stop();
