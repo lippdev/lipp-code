@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes a copy of T3 Code's own web client with dither-code added, for the desktop
+// Makes a copy of T3 Code's own web client with Lipp Code added, for the desktop
 // app's View > Use Custom Frontend menu. Guide: README.md (docs/desktop.md).
 //
 //   node stamp.mjs            make or refresh the folder for each T3 Code app found
@@ -81,7 +81,7 @@ export async function findApps({ platform, places, app }) {
 
 // ---------- Reading its archive (Electron's asar format) ----------
 
-const unexpected = (what) => refuse(`This T3 Code app is not laid out as expected (${what}). Nothing was changed. A newer dither-code may support it.`);
+const unexpected = (what) => refuse(`This T3 Code app is not laid out as expected (${what}). Nothing was changed. A newer Lipp Code may support it.`);
 
 async function readExactly(handle, length, position) {
   const buffer = Buffer.alloc(length);
@@ -171,7 +171,7 @@ async function openClient(app) {
     const client = entryAt(archive.tree, CLIENT);
     if (!client?.files) unexpected("its web client is missing");
     if (!client.files["index.html"] || !client.files.assets?.files) unexpected("its web client has no index.html or assets");
-    if (Object.hasOwn(client.files, PAYLOAD_DIR) || Object.hasOwn(client.files, MARKER)) unexpected("its web client already has dither-code files");
+    if (Object.hasOwn(client.files, PAYLOAD_DIR) || Object.hasOwn(client.files, MARKER)) unexpected("its web client already has Lipp Code files");
     return { archive, client, version: info.version };
   } catch (error) {
     await archive.close();
@@ -179,23 +179,23 @@ async function openClient(app) {
   }
 }
 
-// ---------- dither-code's own files ----------
+// ---------- Lipp Code's own files ----------
 
 /** Beside this script in the release, or in dist-desktop/ of a checkout. */
 async function findPayload() {
   const here = dirname(fileURLToPath(import.meta.url));
   const found = [join(here, PAYLOAD_DIR), join(here, "..", "..", "dist-desktop", PAYLOAD_DIR)].find((path) => existsSync(join(path, "files.json")));
-  return found ?? refuse("dither-code's files are missing. Unzip the whole dither-code-desktop release, or run npm run build:desktop in a checkout.");
+  return found ?? refuse("Lipp Code's files are missing. Unzip the whole lipp-code-desktop release, or run npm run build:desktop in a checkout.");
 }
 
-/** Reads dither-code's files, from a folder or a Map of name -> content, and checks each one against files.json. */
+/** Reads Lipp Code's files, from a folder or a Map of name -> content, and checks each one against files.json. */
 export async function loadPayload(source) {
   const read = async (name) => (source instanceof Map ? source.get(name) ?? Promise.reject(new Error(name)) : readFile(join(source, ...name.split("/"))));
-  const damaged = (what) => refuse(`dither-code's own files are damaged (${what}). Download the release again. Nothing was changed.`);
+  const damaged = (what) => refuse(`Lipp Code's own files are damaged (${what}). Download the release again. Nothing was changed.`);
   const listing = await read("files.json").catch(() => damaged("files.json is missing"));
   let info;
   try { info = JSON.parse(listing.toString("utf8")); } catch { damaged("files.json is unreadable"); }
-  if (info?.name !== "t3plus" || typeof info.version !== "string" || !info.files || typeof info.files !== "object") damaged("files.json is not dither-code's");
+  if (info?.name !== "t3plus" || typeof info.version !== "string" || !info.files || typeof info.files !== "object") damaged("files.json is not Lipp Code's");
   const files = new Map([["files.json", listing]]);
   for (const [name, hash] of Object.entries(info.files)) {
     if (!/^[\w-]+(?:[./][\w-]+)*$/.test(name)) damaged("a file has an unsafe name");
@@ -211,11 +211,11 @@ export async function loadPayload(source) {
 const TAGS = `<link rel="stylesheet" href="/${PAYLOAD_DIR}/content.css" /><script src="/${PAYLOAD_DIR}/content.js"></script>`;
 
 /**
- * T3's index.html with dither-code loaded first, as an extension's content script is:
+ * T3's index.html with Lipp Code loaded first, as an extension's content script is:
  * before T3's own styles, so equal rules resolve the same way.
  */
 export function addTags(html) {
-  if (html.includes(`/${PAYLOAD_DIR}/`)) unexpected("its page already loads dither-code");
+  if (html.includes(`/${PAYLOAD_DIR}/`)) unexpected("its page already loads Lipp Code");
   if (!/<div id="root"/.test(html) || !/<script type="module"[^>]* src="\/assets\//.test(html) || !html.includes("</head>")) unexpected("its page has changed");
   const at = /<meta charset="[^"]+"\s*\/?>/i.exec(html);
   if (!at || at.index > html.indexOf("</head>")) unexpected("its page has changed");
@@ -339,7 +339,7 @@ export async function stampApp(app, { payload, data, check, force, log }) {
       const files = listFiles(client);
       for (const [name, entry] of files) if (entry.unpacked && !existsSync(join(`${app.archive}.unpacked`, ...CLIENT, ...name.split("/")))) unexpected(`${name} is missing`);
       addTags((await archive.read(client.files["index.html"], "index.html")).toString("utf8"));
-      log(current ? "  Current." : marker ? `  Needs a run: made from T3 Code ${marker.t3Version} and dither-code ${marker.t3plusVersion}.` : `  Not made yet (${files.length} client files).`);
+      log(current ? "  Current." : marker ? `  Needs a run: made from T3 Code ${marker.t3Version} and Lipp Code ${marker.t3plusVersion}.` : `  Not made yet (${files.length} client files).`);
       return current;
     }
     if (current && !force) {
@@ -357,7 +357,7 @@ export async function stampApp(app, { payload, data, check, force, log }) {
       await again.close();
       if (again.id !== archive.id) refuse("T3 Code was updated during the copy. Run this again.");
       await swap(fresh, folder, log);
-      log(`  Done: ${count} files, dither-code ${payload.version}.`);
+      log(`  Done: ${count} files, Lipp Code ${payload.version}.`);
     } finally {
       await rm(fresh, { recursive: true, force: true, maxRetries: 5 });
     }
@@ -393,7 +393,7 @@ Next, in T3 Code:
   1. View > Use Custom Frontend...  (Windows: tap Alt to show the menu)
   2. Paste the folder path above and choose Trust and Use.
 A custom frontend has T3 Code's full access. To undo: View > Restore Bundled Frontend.
-You choose the folder once. Run this script again after each T3 Code or dither-code update.`;
+You choose the folder once. Run this script again after each T3 Code or Lipp Code update.`;
 
 function parseArgs(args) {
   const options = { check: false, remove: false, force: false, app: null };

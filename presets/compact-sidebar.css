@@ -1,0 +1,5 @@
+/* Keep grouped threads on one line. Their heading already identifies the project. */
+[data-thread-item] [data-testid="sidebar-row-outline"] > div:first-child > :is(span[aria-hidden="true"], img[alt=""], svg[aria-hidden="true"]):first-child,
+[data-thread-item] :is([data-testid="sidebar-row-outline"], [data-testid="sidebar-row-folder"]) > div:nth-child(2):last-child:has(> span[aria-hidden="true"]:last-child):not(:has(> :not(span[aria-hidden="true"], span:empty))) {
+  display: none !important;
+}

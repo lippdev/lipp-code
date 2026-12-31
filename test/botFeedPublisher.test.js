@@ -95,10 +95,14 @@ db.execute("INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('b'
 db.commit()
 db.close()
 # Routines are the threads (or schedules) the config lists, and only those.
-routines = {"b", "goat", "nightly", "retried", "stuck", "early", "t11", "missing"}
+routines = {"bot", "paused", "b", "goat", "nightly", "retried", "stuck", "early", "t11", "missing"}
 bots, threads, runs, assistant = feed.collect(path, assistant_project="p4", routines=routines)
 _, _, _, none = feed.collect(path, assistant_project=None, routines=set())
-unlisted, _, _, _ = feed.collect(path, assistant_project="p4", routines=set())
+_, p1, _, _ = feed.collect(path, assistant_project="p1", routines=routines)
+assert not set(threads).intersection(p1)
+threads.update(p1)
+unlisted, untouched, _, _ = feed.collect(path, assistant_project=None, routines=set())
+assert not untouched, "a legacy title cannot opt a project into the feed"
 config = os.path.join(tempfile.mkdtemp(), "t3plus.json")
 with open(config, "w", encoding="utf-8") as f:
     json.dump({"version": 1, "routines": ["env1:goat", "t11", " ", 7, "env2:x"]}, f)
@@ -132,12 +136,12 @@ test("publish_bot_feed: bot state and active project threads without access to m
   // Schedule metadata only: no prompt or message text.
   assert.equal(run.stdout.includes("SECRET PROMPT"), false);
   assert.deepEqual([bot.nextRunAt, bot.lastRunAt, bot.lastRun, bot.paused], ["2026-11-13T07:00:00Z", "2026-11-12T09:00:00Z", "failed", undefined]);
-  assert.equal(bot.routine, undefined, "marked bots need no routine flag");
+  assert.equal(bot.routine, true, "only an explicitly configured routine can enter the feed");
   assert.equal(bots.paused.paused, true, "schedules, none on");
   // Only listed threads are routines: by thread id, or by schedule id (the latest
   // run of a new-thread schedule). A schedule alone, however often it ran, is not.
   assert.deepEqual(Object.keys(bots).sort(), ["b", "bot", "early", "goat", "nightly", "paused", "retried", "run2", "stuck"]);
-  assert.deepEqual(unlisted, ["bot", "paused"], "with no routines listed only marked bots remain");
+  assert.deepEqual(unlisted, [], "neither version of the marker creates a bot");
   assert.equal(bots.auto, undefined, "scheduled but not listed");
   assert.deepEqual(listed, ["env1:goat", "env2:x", "goat", "t11"], "this environment's prefix is dropped; non-strings are ignored");
   assert.deepEqual(absent, [], "no config, no routines");
@@ -156,7 +160,7 @@ test("publish_bot_feed: bot state and active project threads without access to m
   assert.deepEqual(runs, { run1: "run2" }, "earlier runs in the same project; subagents and other projects are not runs");
   // Active, listed, same project; newest first. Settled, snoozed, archived,
   // subagents, other projects, routines, earlier runs and the bot itself are left out; forks are listed.
-  assert.deepEqual(Object.keys(threads), ["a", "fork", "h1", "auto"]);
+  assert.deepEqual(Object.keys(threads), ["h1", "auto", "a", "fork"]);
   assert.equal(threads.h1.projectId, "p4", "the Assistant's project needs no bot thread");
   assert.deepEqual(assistant, { projectId: "p4", title: "home" });
   assert.deepEqual(none, {});

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fetchConfig } from "../src/background.js";
-import { CONFIG_LIMITS, DEFAULT_BOT_MARKER, STORAGE_KEYS } from "../src/config.js";
+import { CONFIG_LIMITS, STORAGE_KEYS } from "../src/config.js";
 import { CONFIG_ENDPOINT } from "../src/hosts.js";
 import { createConfigProvider, normalizeT3PlusConfig, parseT3PlusConfigText } from "../src/remoteConfig.js";
 import { createFakeChromeStorage, createFakeRemote, SAMPLE_CONFIG } from "./helpers.js";
@@ -30,13 +30,13 @@ test("normalizeT3PlusConfig keeps valid profiles and reports bad entries without
   assert.deepEqual(work.threads, ["env1:t1"]);
   assert.equal(config.profiles[1].color, null);
   assert.equal(config.profiles[1].showBots, false);
-  assert.equal(config.botMarker, "[[acme:bot]]");
+  assert.equal(config.botMarker, undefined);
   assert.equal(errors.length, 3);
 });
 
-test("a marker that is not one [[...]] token falls back to the default", () => {
+test("custom marker options are ignored even when supplied by old configs", () => {
   for (const botMarker of ["bot", "[[has space]]", "[[bot]]x", "​"]) {
-    assert.equal(normalizeT3PlusConfig({ version: 1, profiles: [], botMarker }).config.botMarker, DEFAULT_BOT_MARKER);
+    assert.equal(normalizeT3PlusConfig({ version: 1, profiles: [], botMarker }).config.botMarker, undefined);
   }
 });
 

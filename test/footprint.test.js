@@ -1,15 +1,12 @@
 // Work dither-code leaves undone when nothing changed: hidden tabs, unchanged feeds and
-// preferences, glow renders that would draw the same pixels, and bot faces
-// animated off the main thread.
+// preferences and glow renders that would draw the same pixels.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32, deflateSync } from "node:zlib";
 import { assembleApng, pngChunks } from "../src/apng.js";
 import { mirrorToSync, PAGE_BACKUP_KEY } from "../src/backup.js";
 import { createBackdropRenderer } from "../src/backdropRenderer.js";
-import { botArt, setBotArtEncoder } from "../src/botArt.js";
 import { createBotFeed } from "../src/botFeed.js";
-import { applyAvatarVars, resolveBotPresentation } from "../src/bots.js";
 import { STORAGE_KEYS } from "../src/config.js";
 import { createDomWatcher } from "../src/domWatcher.js";
 import { createHomeFeed } from "../src/homeData.js";
@@ -162,44 +159,6 @@ test("an APNG holds every frame's image data in order, each shown for the frame 
 
   assert.equal(assembleApng([frames[0], solidPng(5, 4, [0, 0, 0])], 175), null, "frames of different sizes");
   assert.equal(assembleApng([frames[0], new Uint8Array([1, 2, 3])], 175), null, "not a PNG");
-});
-
-test("animated faces carry the encoder's animated PNG; the avatar shows it instead of stepping the sheet", () => {
-  // Sidebar rows use the still face (resolveBotPresentation); botArt still draws every mood.
-  const viewOf = (mood) => {
-    const art = botArt("blue", "circle", mood);
-    const still = resolveBotPresentation({ key: "env1:b" }, { color: "blue", shape: "circle" });
-    return { ...still, mood, fill: art.url, frames: art.frames, duration: art.duration, motion: art.motion };
-  };
-  const calls = [];
-  setBotArtEncoder((pixels, width, height, fills, timing) => {
-    calls.push(timing);
-    return { sheet: "data:image/png;base64,SHEET", motion: timing.frames > 1 ? "data:image/png;base64,MOTION" : null };
-  });
-  try {
-    const working = botArt("blue", "circle", "working");
-    assert.equal(working.url, 'url("data:image/png;base64,SHEET")');
-    assert.equal(working.motion, 'url("data:image/png;base64,MOTION")');
-    assert.deepEqual(calls[0], { frames: working.frames, frameMs: (working.duration * 1000) / working.frames });
-    assert.equal(botArt("blue", "circle", "idle").motion, null);
-
-    const dom = createDom("/", "<span id='a'></span>");
-    const el = dom.window.document.getElementById("a");
-    applyAvatarVars(el, viewOf("working"));
-    assert.equal(el.getAttribute("data-animated"), "image");
-    assert.equal(el.style.getPropertyValue("--t3plus-bot-motion"), working.motion);
-    assert.equal(el.style.getPropertyValue("--t3plus-bot-fill"), working.url, "the sheet stays for reduced motion");
-    applyAvatarVars(el, viewOf("idle"));
-    assert.equal(el.hasAttribute("data-animated"), false);
-    assert.equal(el.style.getPropertyValue("--t3plus-bot-motion"), "");
-  } finally {
-    setBotArtEncoder(null);
-  }
-  // Without an animated PNG (SVG fallback) the keyframes step the sheet.
-  const dom = createDom("/", "<span id='a'></span>");
-  const el = dom.window.document.getElementById("a");
-  applyAvatarVars(el, viewOf("working"));
-  assert.equal(el.getAttribute("data-animated"), "");
 });
 
 test("the glow is rendered again only when something it draws changes", () => {

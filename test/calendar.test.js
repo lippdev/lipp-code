@@ -11,6 +11,11 @@ const now = Date.parse("2026-11-01T05:30:00Z");
 const event = (id, start, end, extra = {}) => ({ id, summary: `Synthetic ${id}`, start: { dateTime: start }, end: { dateTime: end }, ...extra });
 const agenda = items => ({ timeZone: "America/New_York", updatedAt: new Date(now).toISOString(), items });
 
+// The app formats labels in the device locale, including the hour cycle.
+const dateLabel = (day, options) => new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...options }).format(Date.UTC(2026, 10, day));
+const shortDay = day => dateLabel(day, { month: 'short', day: 'numeric' });
+const clockLabel = minute => new Intl.DateTimeFormat(undefined, { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(Date.UTC(2026, 10, 1, 5, minute));
+
 test('calendar shows one day, preserves navigation on refresh and resets on host reopen', async () => {
   const dom = createDom('/draft/test', '<div id="host"></div>');
   const doc = dom.window.document, host = doc.getElementById('host');
@@ -27,23 +32,23 @@ test('calendar shows one day, preserves navigation on refresh and resets on host
     view.sync(context); await settle(); view.sync(context);
     assert.equal(host.querySelectorAll('.t3plus-info-event').length, 2);
     assert.equal(host.querySelector('time').dateTime, '2026-11-01');
-    assert.equal(host.querySelector('.t3plus-info-date').getAttribute('aria-label'), 'Sunday, Nov 1, open calendar');
-    assert.equal(host.querySelector('.t3plus-info-weekday').textContent, 'Sunday');
+    assert.equal(host.querySelector('.t3plus-info-date').getAttribute('aria-label'), dateLabel(1, { weekday: 'long', month: 'short', day: 'numeric' }) + ', open calendar');
+    assert.equal(host.querySelector('.t3plus-info-weekday').textContent, dateLabel(1, { weekday: 'long' }));
     assert.equal(host.querySelector('.t3plus-info-daynum').textContent, '1');
     assert.ok(host.querySelector('.t3plus-info-date').hasAttribute('data-today'));
-    assert.equal(host.querySelector('.t3plus-info-clock').textContent, 'Now 1:30 AM');
+    assert.equal(host.querySelector('.t3plus-info-clock').textContent, 'Now ' + clockLabel(30));
     assert.equal(host.querySelectorAll('header [data-info-day]').length, 2);
     assert.equal(host.querySelector('details'), null);
     assert.equal(host.querySelector('.t3plus-info-event-body').style.getPropertyValue('--t3plus-event-color'), '#4285f4');
     assert.equal(host.querySelector('[data-info-day="-1"]').disabled, true);
     next().focus(); next().click();
     assert.equal(host.querySelectorAll('.t3plus-info-event').length, 1);
-    assert.match(host.querySelector('.t3plus-info-meta').textContent, /All day.*through Nov 3/);
+    assert.ok(host.querySelector('.t3plus-info-meta').textContent.includes('All day · through ' + shortDay(3)));
     clock = 31000; view.sync(context);
     assert.equal(host.querySelector('time').dateTime, '2026-11-02');
     assert.equal(doc.activeElement, next());
     clock = 61000; view.sync(context);
-    assert.equal(host.querySelector('.t3plus-info-clock').textContent, 'Now 1:31 AM');
+    assert.equal(host.querySelector('.t3plus-info-clock').textContent, 'Now ' + clockLabel(31));
     assert.equal(doc.activeElement, next());
     next().click();
     assert.equal(host.querySelector('.t3plus-info-event').textContent, 'Planning day');
@@ -66,7 +71,7 @@ test("agenda handles DST offsets, ongoing events, cancelled instances, exclusive
     event("master", "2026-11-01T01:00:00-04:00", "2026-11-01T02:00:00-05:00", { recurrence: ["RRULE:FREQ=DAILY"] }),
   ]), now);
   assert.deepEqual(parsed.events.map(e => e.title), ["All day", "Synthetic early", "Synthetic late"]);
-  assert.match(parsed.events[0].when, /Today · All day · through Nov 2/);
+  assert.equal(parsed.events[0].when, 'Today · All day · through ' + shortDay(2));
   assert.match(parsed.events[1].when, /Today/);
   assert.throws(() => normalizeAgenda({ timeZone: "invalid", items: [] }), /invalid/);
 });

@@ -297,8 +297,8 @@
       // { key, project, fav: [initials, color], title, pinned, time, status: [kind, label, extra], branch, machine }
       const THREADS = [
         { key: "env1:bot1", project: "ops", fav: ["OP", "#0e9f6e"], title: "[[t3plus:bot:v1]] Orchestrator", pinned: true, status: ["working", "Working", "4m"], branch: "main" },
-        { key: "env2:bot2", seen: true, project: "ops", fav: ["OP", "#b45309"], title: "[[t3plus:bot:v1]] Release Captain", pinned: true, time: "9m", branch: "master" },
-        { key: "env2:bot3", seen: true, project: "docs", fav: ["DO", "#0f766e"], title: "[[t3plus:bot:v1]] Inbox triage", pinned: true, status: ["done", "Done", "1h"] },
+        { key: "env2:bot2", seen: true, project: "ops", fav: ["OP", "#b45309"], title: "Release Captain [[dither-code:bot:v1]]", pinned: true, time: "9m", branch: "master" },
+        { key: "env2:bot3", seen: true, project: "docs", fav: ["DO", "#0f766e"], title: "[[old:bot]] Inbox triage", pinned: true, status: ["done", "Done", "1h"] },
         { key: "env2:bot4", seen: true, project: "ops", fav: ["OP", "#b45309"], title: "[[t3plus:bot:v1]] Dependency Bot", pinned: true, status: ["approval", "Approval"] },
         { key: "env2:bot5", seen: true, project: "docs", fav: ["DO", "#0f766e"], title: "[[t3plus:bot:v1]] Nightly sync", pinned: true, status: ["waiting", "Waiting", "2m"] },
         { key: "env1:a1", project: "acme-api", fav: ["AA", "#0e9f6e"], title: "Fix login redirect", pinned: true, time: "5h", branch: "master" },
@@ -311,7 +311,7 @@
         { key: "env1:g1", seen: true, project: "github", fav: ["GB", "#4b5563"], title: "Sidebar redesign review", time: "1d" },
       ];
       // Assistant group fixture: threads the "ops" bot (env1:bot1) started, mixed into T3's list
-      // the way T3 orders them, plus a Settled shelf. dither-code lifts the ops rows under the bot.
+      // the way T3 orders them, plus a Settled shelf. Lipp Code leaves the native order intact.
       if (params.has("group")) {
         THREADS.splice(7, 0,
           { key: "env1:o1", project: "ops", fav: ["OP", "#0e9f6e"], title: "Draft the release notes", status: ["working", "Working", "2m"], branch: "main" },

@@ -1,0 +1,8 @@
+{
+  "sidebarRowLayout": {
+    "top": ["title:truncate", "time"],
+    "middle": [],
+    "bottom": ["projectIcon", "projectName", "spacer", "agents"],
+    "hidden": ["environment:wide", "branch:wide", "terminals", "pullRequest", "issues", "subagents"]
+  }
+}

@@ -1,9 +1,9 @@
 {
-  "name": "dither-code",
-  "version": "0.33.1",
+  "name": "lipp-code",
+  "version": "0.34.0",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
-  "description": "dither-code: a Chrome extension that adds a glow, glass composer, usage widgets, bots, profiles and a screenshot mode to the T3 Code web app",
+  "description": "OLED, Glass and Dither backgrounds, account usage charts and native T3 Code groups. Unofficial.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

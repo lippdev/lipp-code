@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { CLIENT, PAGE, fakeApp, sha256 } from "./support/fakeT3App.js";
 import { MARKER, addTags, main } from "../tools/desktop/stamp.mjs";
 
-/** A computer with fake T3 Code apps and dither-code's built files. */
+/** A computer with fake T3 Code apps and Lipp Code's built files. */
 async function computer(platform) {
   const root = await mkdtemp(join(tmpdir(), "t3plus-stamp-"));
   const mac = platform === "darwin";
@@ -73,7 +73,7 @@ for (const [platform, name, folder] of [["darwin", "T3 Code (Beta)", "t3-code-be
     assert.deepEqual(await snapshot(app), before);
   }));
 
-  test(`${platform}: a T3 or dither-code update refreshes the same folder, also while it is being watched`, () => on(platform, async (pc) => {
+  test(`${platform}: a T3 or Lipp Code update refreshes the same folder, also while it is being watched`, () => on(platform, async (pc) => {
     await pc.install(name, "0.1.18");
     await pc.run();
     const at = join(pc.data, folder);
@@ -101,7 +101,7 @@ for (const [platform, name, folder] of [["darwin", "T3 Code (Beta)", "t3-code-be
       [{ info: { name: "other" } }, /another app/],
       [{ client: { "index.html": PAGE } }, /no index\.html or assets/],
       [{ client: { ...CLIENT, "index.html": "<html><head></head></html>" } }, /page has changed/],
-      [{ client: { ...CLIENT, "t3plus/content.js": "x" } }, /already has dither-code/],
+      [{ client: { ...CLIENT, "t3plus/content.js": "x" } }, /already has Lipp Code/],
       [{ edit: (tree) => { client(tree).files[".."] = { size: 1, offset: "0" }; } }, /unsafe file name/],
       [{ edit: (tree) => { client(tree).files["a\\b"] = { size: 1, offset: "0" }; } }, /unsafe file name/],
       [{ edit: (tree) => { client(tree).files.away = { link: "../../x" }; } }, /has a link/],
@@ -120,7 +120,7 @@ for (const [platform, name, folder] of [["darwin", "T3 Code (Beta)", "t3-code-be
     assert.match(pc.said(), /Update it to 0\.1\.16/);
   }));
 
-  test(`${platform}: damaged dither-code files write no folder and keep a working one`, () => on(platform, async (pc) => {
+  test(`${platform}: damaged Lipp Code files write no folder and keep a working one`, () => on(platform, async (pc) => {
     await pc.install(name, "0.1.18");
     const damage = [
       () => writeFile(join(pc.payloadFolder, "content.js"), "changed()"),
@@ -191,10 +191,10 @@ test("no app, a wrong --app, bad options and other systems are explained", () =>
   assert.match(log.join(), /macOS and Windows/);
 }));
 
-test("dither-code loads right after the charset, before T3's own styles and scripts", () => {
+test("Lipp Code loads right after the charset, before T3's own styles and scripts", () => {
   const html = addTags(PAGE);
   const order = ["charset", "/t3plus/content.css", "/t3plus/content.js", "/assets/app.css", "/assets/app.js"].map((part) => html.indexOf(part));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.ok(order.every((at) => at >= 0));
-  assert.throws(() => addTags(html), /already loads dither-code/);
+  assert.throws(() => addTags(html), /already loads Lipp Code/);
 });

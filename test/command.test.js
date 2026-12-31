@@ -58,9 +58,9 @@ const run = ([, shell], command) => new Promise((done, fail) => {
 });
 
 test("the command has nothing any of the shells would change", () => {
-  assert.match(INSTALL_COMMAND, /^npx dither-code$/);
+  assert.equal(INSTALL_COMMAND, "node install.mjs");
   assert.match(installCommand(), /^node -e "[^"!$%`\\\n^]+"$/);
-  assert.ok(installCommand().includes("https://github.com/alextyhwang/dither-code/releases/latest/download/install.mjs"));
+  assert.ok(installCommand().includes("https://github.com/lippdev/lipp-code/releases/latest/download/install.mjs"));
 });
 
 for (const shell of SHELLS) {
@@ -94,7 +94,7 @@ test("npx: the launcher runs the latest installer, passes the word after it, and
   assert.match(text, /Nothing to remove/);
   const failed = await launch("missing.mjs");
   assert.equal(failed.code, 1);
-  assert.match(failed.text, /GitHub has no dither-code release[\s\S]*install by hand instead: https/);
+  assert.match(failed.text, /GitHub has no Lipp Code release[\s\S]*install by hand instead: https/);
   assert.doesNotMatch(failed.text, /needs Node/);
   const page = await launch("page.mjs");
   assert.equal(page.code, 1);

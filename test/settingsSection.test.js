@@ -62,7 +62,7 @@ test("Lipp Code has its own Settings entry after Appearance and opens as its own
   assert.ok(!doc.documentElement.hasAttribute(T3PLUS.settingsAttr));
 });
 
-test("legacy sidebar preferences survive migration, and Title first is turned on once (settings v3)", async () => {
+test("legacy sidebar preferences do not add controls or override the native layout", async () => {
   const storage = createFakeChromeStorage();
   const v14 = {
     version: 2,
@@ -81,17 +81,12 @@ test("legacy sidebar preferences survive migration, and Title first is turned on
 
   assert.ok(panel.querySelector('input[value="oled"]').checked);
   const switchFor = (label) => panel.querySelector(`[role="switch"][aria-label="${label}"]`);
-  assert.equal(switchFor("Sidebar profile tabs").getAttribute("aria-checked"), "false");
-  assert.equal(switchFor("Compact sidebar header").getAttribute("aria-checked"), "false");
   assert.equal(switchFor("Usage graphs").getAttribute("aria-checked"), "mixed");
-  assert.equal(switchFor("Title first").getAttribute("aria-checked"), "true", "v2 settings: Title first is turned on");
-  assert.ok(doc.documentElement.hasAttribute(T3PLUS.titleFirstAttr));
-
-
-  // Turned off after the upgrade, it stays off (v3 keeps the choice).
-  click(dom, switchFor("Title first"));
-  await settle();
-  assert.equal(storage.area.data.get(STORAGE_KEYS.settings).sidebar.titleFirst, false);
+  for (const label of ["Title first", "Sidebar profile tabs", "Bot faces", "Compact sidebar header"]) {
+    assert.equal(switchFor(label), null);
+  }
+  await app.actions.setGlass(false);
+  assert.equal(storage.area.data.get(STORAGE_KEYS.settings).sidebar, undefined);
   assert.equal(storage.area.data.get(STORAGE_KEYS.settings).version, 3);
   app.watcher.flush();
   assert.ok(!doc.documentElement.hasAttribute(T3PLUS.titleFirstAttr));
@@ -146,7 +141,7 @@ test("legacy wallpapers fall back to OLED, and Usage graphs reports mixed state"
   app.stop();
 });
 
-test("empty optional settings groups stay hidden", async () => {
+test("retired sidebar settings do not appear even with a saved routine list", async () => {
   const storage = createFakeChromeStorage();
   await storage.area.set({ [STORAGE_KEYS.settings]: { routines: { groupRules: [] } } });
   const dom = createDom("/settings/appearance", SETTINGS_HTML);
@@ -155,9 +150,7 @@ test("empty optional settings groups stay hidden", async () => {
   click(dom, navButton(dom.window.document));
   const panel = dom.window.document.getElementById(T3PLUS.panelId);
   const groups = [...panel.querySelectorAll(".t3plus-settings-group")];
-  assert.equal(groups.find((group) => group.querySelector("summary")?.textContent === "Bots").hidden, true);
-  assert.equal(groups.find((group) => group.querySelector("summary")?.textContent === "Routine groups").hidden, true);
-  assert.match(panel.textContent, /To start, choose Local override/);
+  assert.deepEqual(groups.map((group) => group.querySelector("summary").textContent), ["More options"]);
   app.stop();
 });
 
@@ -168,8 +161,7 @@ test("a new setup without profiles or a server gets no lone All tab and no warni
   await app.start();
   app.watcher.flush();
   const bar = () => doc.getElementById(T3PLUS.profileBarId);
-  assert.ok(bar(), "a server is set up in this test setup");
-  app.state.loaded = { ...app.state.loaded, config: { ...app.state.loaded.config, profiles: [] }, source: "none", endpoint: "", diagnostic: "No feed folder is set" };
+  assert.equal(bar(), null);
   await app.actions.setGlass(true);
   app.watcher.schedule();
   app.watcher.flush();

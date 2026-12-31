@@ -7,7 +7,6 @@
 // feeds and private widget APIs.
 import { createT3Plus } from "../app.js";
 import { watchForExtensionReload } from "../selfUpdate.js";
-import { createGroupViewStore } from "../assistantGroup.js";
 import { exportAll, importAll, mirrorToSync, restoreBackups } from "../backup.js";
 import { createBackdropRenderer } from "../backdropRenderer.js";
 import { createBotFeed } from "../botFeed.js";
@@ -15,13 +14,9 @@ import { createHomeFeed } from "../homeData.js";
 import { createPageUsage } from "../pageUsage.js";
 import { createTasksFeed } from "../tasks.js";
 import { createCalendarFeed } from "../calendar.js";
-import { createBotStore } from "../bots.js";
-import { setBotArtEncoder } from "../botArt.js";
-import { assembleApng } from "../apng.js";
-import { createArtCache, createGlowCache } from "../artCache.js";
+import { createGlowCache } from "../artCache.js";
 import { createImageStore } from "../imageStore.js";
-import { createProfileViewStore } from "../profiles.js";
-import { createConfigProvider, createRuntimeFetcher } from "../remoteConfig.js";
+import { createRuntimeFetcher } from "../remoteConfig.js";
 import { createSettingsStore } from "../settings.js";
 import { HOME_FEED_ENDPOINT } from "../hosts.js";
 import { ASSISTANT_GROUP, TASKS_BASE } from "../personal.js";
@@ -41,69 +36,12 @@ async function openTaskSignIn(failure) {
   if (!response?.ok) throw new Error(failure);
 }
 
-// Bot faces as small PNGs instead of per-pixel SVG (see botArt.js). One
-// canvas for all of them, kept on the CPU (willReadFrequently): a GPU canvas
-// per face, read back by toDataURL, cost tens of milliseconds each at startup.
-// Animated faces also get an animated PNG of the same frames (apng.js).
-let artCanvas = null;
-const pngBytes = (dataUrl) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), (c) => c.charCodeAt(0));
-// Encodings are kept across page loads (artCache.js): a load encodes only faces it has not seen.
-const artCache = createArtCache({ area, key: STORAGE_KEYS.artCache, win: window });
-setBotArtEncoder(artCache.wrap((pixels, width, height, fills, { frames = 1, frameMs = 0 } = {}) => {
-  // #rrggbb, or #rrggbbaa for see-through pixels.
-  if (!fills.every((hex) => /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(hex))) return null;
-  const palette = fills.map((hex) => [1, 3, 5, 7].map((i) => (i < hex.length ? Number.parseInt(hex.slice(i, i + 2), 16) : 255)));
-  artCanvas ??= document.createElement("canvas");
-  const canvas = artCanvas;
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
-  const image = ctx.createImageData(width, height);
-  const data = image.data;
-  for (let i = 0, o = 0; i < pixels.length; i += 1, o += 4) {
-    const rgb = palette[pixels[i]];
-    data[o] = rgb[0];
-    data[o + 1] = rgb[1];
-    data[o + 2] = rgb[2];
-    data[o + 3] = rgb[3];
-  }
-  ctx.putImageData(image, 0, 0);
-  const sheet = canvas.toDataURL("image/png");
-  if (frames < 2 || width % frames) return sheet;
-  let motion = null;
-  try {
-    const frameWidth = width / frames;
-    const pngs = [];
-    canvas.width = frameWidth;
-    for (let f = 0; f < frames; f += 1) {
-      ctx.putImageData(image, -f * frameWidth, 0);
-      pngs.push(pngBytes(canvas.toDataURL("image/png")));
-    }
-    const apng = assembleApng(pngs, frameMs);
-    if (apng) {
-      let binary = "";
-      for (const byte of apng) binary += String.fromCharCode(byte);
-      motion = `data:image/png;base64,${btoa(binary)}`;
-    }
-  } catch {
-    motion = null;
-  }
-  return { sheet, motion };
-}));
-
 const app = createT3Plus({
   win: window,
   doc: document,
   settingsStore: createSettingsStore(area, changed),
   imageStore: createImageStore(area, changed),
-  profileViewStore: createProfileViewStore(area, changed),
-  configProvider: createConfigProvider({ area, changedEvent: changed, fetchRemote }),
-  botStore: createBotStore(area, changed),
-  groupViewStore: createGroupViewStore(area, changed),
-  // Both desktop and extension leave the thread list entirely to T3.
-  nativeSidebar: true,
-  botFeed: createBotFeed({ area, fetchRemote }),
+  botFeed: ASSISTANT_GROUP && TASKS_BASE ? createBotFeed({ area, fetchRemote }) : null,
   // Without a feed (FEED_BASE), the graphs use what T3's Usage page showed.
   homeFeed: HOME_FEED_ENDPOINT ? createHomeFeed({ area, fetchRemote }) : createPageUsage({ area }),
   resetSignal: createResetSignal({ area, runtime: chrome.runtime }),
@@ -137,17 +75,14 @@ try {
 } catch {
   page = null;
 }
-Promise.all([
-  restoreBackups(area, { sync, page }).catch((error) => {
-    console.warn("dither-code: could not restore saved preferences", error);
-    return [];
-  }),
-  artCache.load().catch(() => {}),
-])
+restoreBackups(area, { sync, page })
+  .catch((error) => {
+    console.warn("Lipp Code: could not restore saved preferences", error);
+  })
   .then(() => {
     mirrorToSync({ local: area, sync, page, changedEvent: changed });
     return app.start();
   })
   .catch((error) => {
-    console.warn("dither-code: failed to start", error);
+    console.warn("Lipp Code: failed to start", error);
   });

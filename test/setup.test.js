@@ -1,4 +1,4 @@
-// `npx dither-code` for browsers and the choice between them and the desktop app. Every
+// `node install.mjs` for browsers and the choice between them and the desktop app. Every
 // path is in a temporary folder; no real browser, clipboard or setting is touched.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
@@ -58,7 +58,7 @@ for (const platform of ["darwin", "win32", "linux"]) {
   const on = (name, work) => test(`${platform}: ${name}`, () => computer(platform, work));
   const hasDesktop = platform !== "linux";
 
-  on("browser: puts the files in place, copies the address then the folder, notices dither-code and opens T3", async (pc) => {
+  on("browser: puts the files in place, copies the address then the folder, notices Lipp Code and opens T3", async (pc) => {
     pc.picks = ["Chrome"];
     pc.onWait = async ({ until, actions }) => {
       assert.equal(await until(), false, "not there yet");
@@ -154,7 +154,7 @@ for (const platform of ["darwin", "win32", "linux"]) {
 for (const platform of ["darwin", "win32", "linux"]) test(`${platform}: help, version and check answer without changing anything`, () => computer(platform, async (pc) => {
   for (const word of ["help", "--help", "-h"]) {
     assert.equal(await pc.run(word), 0);
-    assert.match(pc.said(), /npx dither-code remove/);
+    assert.match(pc.said(), /node install.mjs remove/);
   }
   for (const word of ["version", "--version", "-v"]) { assert.equal(await pc.run(word), 0); assert.equal(pc.said(), "1.0.0"); }
   assert.equal(await pc.run("check"), 2);
@@ -337,7 +337,7 @@ test("no logo or color where a terminal cannot show it", async () => {
   }
 });
 
-test("the guide ends when dither-code is seen, on its keys, and only once", async () => {
+test("the guide ends when Lipp Code is seen, on its keys, and only once", async () => {
   const lines = (bar) => [`${bar} waiting`];
   for (const [typed, seen, expected] of [["", true, "seen"], ["q", false, "left"], ["d", false, "seen"], ["\u0003", false, "left"]]) {
     const { input, output, ui } = terminal();

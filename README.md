@@ -1,150 +1,59 @@
 # Lipp Code
 
-Custom T3 Code frontend based on [dither-code](https://github.com/alextyhwang/dither-code).
-Choose **OLED**, **Glass** or **Dither** under **Settings → Lipp Code**.
-Dither uses static pixel rain along the outer edges and keeps the reading area clear.
-The Codex widget reads the selected account’s limits from the model picker and keeps a local fallback per environment and instance. **Usage → Limits** supplies historical points.
+Lipp Code is an unofficial T3 Code desktop frontend and Chromium extension based on [dither-code](https://github.com/alextyhwang/dither-code).
 
-## Native T3 sidebar
+## Appearance and usage
 
-Lipp Code leaves thread rows, folders, menus, status labels and navigation to T3.
-Saved dither-code sidebar preferences have no effect. Bot markers in existing
-thread titles appear as ordinary text. Screenshot mode still masks private
-names when you turn it on.
+Choose **Settings → Lipp Code** to switch between **OLED**, **Glass** and **Dither**. Dither keeps its static pixel rain at the edges of the conversation.
 
-## Install or refresh the desktop frontend
+- **Codex** follows the selected account. During a refresh it can reuse the last valid reading for the same environment and account. If a chart is unavailable, T3 can still show its own limits.
+- **Antigravity** uses the selected model family when reporting quotas. **Usage → Limits** supplies historical data.
+- **Groups, folders and conversations** stay under T3’s control. Rename a chat freely. Old bot markers remain ordinary text. Remove the marker in T3 if you want a shorter title. Existing groups and chats are preserved.
 
-From this checkout with Node 20 or later, run each command in order.
+## Compact sidebar
+
+The optional [layout](presets/compact-sidebar.json) and [theme CSS](presets/compact-sidebar.css) reproduce the compact cards used with this fork. Installation leaves your existing T3 layout and theme in place.
+
+| Conversation | First line | Second line |
+| --- | --- | --- |
+| Inside a group | Title and native activity indicator | None |
+| Outside a group | Title and time or status | Project icon, project name and provider logo |
+
+To apply it from a checkout in T3 Code, give your agent this instruction.
+
+> Read the current T3 theme with t3_theme_read. Use the sidebarRowLayout from presets/compact-sidebar.json. Merge presets/compact-sidebar.css once into the current theme CSS, preserving colors, fonts and other rules. Apply the layout and theme with t3_theme_set.
+
+The layout applies to T3 clients that receive it. The CSS targets the desktop and web sidebar. T3’s mobile list uses the layout alone. To undo, restore your previous layout in T3 and remove the compact rules from the theme.
+
+## Installation
+
+With Node 20 or newer, download **install.mjs** from the [Lipp Code releases](https://github.com/lippdev/lipp-code/releases). In the download folder, run
+
+```sh
+node install.mjs
+```
+
+Choose **Desktop app** or **Browser**. Download a fresh installer for updates. Use `node install.mjs remove` to uninstall. The upstream npm package installs the original project.
+
+A custom frontend runs with T3 Code’s permissions, including access to conversations and commands on connected computers. Review the [desktop guide](docs/desktop.md) before installation. To return to the built-in interface, choose **View → Restore Bundled Frontend**.
+
+## Building from source
 
 ```sh
 npm ci
+npm run verify
 npm run build:desktop
 node dist-desktop/stamp.mjs
 ```
 
-Select the printed folder in **View → Use Custom Frontend**. A custom frontend
-has access to your conversations and can run commands on connected computers.
-Use **View → Restore Bundled Frontend** to switch back.
-
-The upstream installer replaces this fork. The instructions below describe the
-original project and are retained for reference.
-
-<details>
-<summary>Upstream documentation and attribution</summary>
-
-# Upstream dither-code documentation
-
-[![Latest release](https://img.shields.io/github/v/release/alextyhwang/dither-code?display_name=tag&sort=semver&color=766dff)](https://github.com/alextyhwang/dither-code/releases/latest)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-766dff)](LICENSE)
-
-dither-code (formerly t3+) is an unofficial browser extension and experimental custom
-frontend for [T3 Code](https://t3.codes). It adds a pixel-art interface with themes, usage
-widgets, activity graphs, bot threads, sidebar profiles, screenshot mode, and a browser preview.
-It decorates T3's existing interface and leaves T3's own data untouched.
-
-<p align="center">
-  <img src="docs/images/dither-code-launch.gif" alt="dither-code themes, widgets and activity" width="100%">
-</p>
-
-<sub>Names and usage numbers in the preview are made up. dither-code is not made by or affiliated
-with the T3 Code team.</sub>
-
-## Install
-
-You need [Node](https://nodejs.org) 20 or newer.
-
-```sh
-npx dither-code
-```
-
-The installer asks whether to set up the browser, the desktop app, or both. Run the same command to
-update, or use `npx dither-code remove` to undo the installation.
-
-### Browser extension
-
-```sh
-npx dither-code browser
-```
-
-The installer supports Chromium browsers including Chrome, Helium, Ardia, Arc, Dia, Edge, and Brave.
-You can also download the [latest release](https://github.com/alextyhwang/dither-code/releases/latest),
-unzip it, choose **Load unpacked** in `chrome://extensions`, and reload `https://app.t3.codes`.
-
-### T3 Code desktop app
-
-```sh
-npx dither-code desktop
-```
-
-The desktop build is experimental for macOS and Windows. Read the [desktop safety notes](docs/desktop.md)
-before installing because the custom frontend has the access T3 grants its own interface.
-
-### Coming from t3+
-
-dither-code is the same project under a new name. Running `npx dither-code` updates an existing copy
-and keeps its settings. Existing `[[t3plus:bot:v1]]` markers and setup files continue to work.
-
-## Optional integrations
-
-The extension works without integrations. Optional feed files can provide round-the-clock usage
-history, profiles, bot status, Weather, Status, Tasks, Calendar, and Immich cards. Configure them for
-your own machine in `src/personal.js`. See [the setup guide](docs/setup.md) for the feed layout,
-privacy boundaries, and release setup.
+For desktop, select the printed folder in **View → Use Custom Frontend**. Rebuild after updating T3 Code. For Chromium, load `dist/` as an unpacked extension. The desktop build copies the T3 client locally and packages only Lipp Code files.
 
 ## Privacy
 
-The browser content script runs only on `https://app.t3.codes/*`. Its permissions are `storage`,
-`alarms`, and the exact feed origins configured in `src/personal.js`. It does not call T3's API, read
-cookies, or send T3 data elsewhere. Usage graphs read the numbers shown on T3's Usage page while it
-is open and keep the resulting history in extension storage. Feed requests use exact URLs and do not
-send cookies or follow redirects.
+Account readings and usage history stay in local storage. Optional feeds and task services are unconfigured by default. See [setup](docs/setup.md). In the browser extension, predicted resets can contact public trackers when a chart is visible. Disable this under **Settings → Lipp Code → More options → Predicted resets**.
 
-Predicted resets are the only automatic external requests. When a pool graph is visible, the
-background worker checks public reset trackers at most every 15 minutes. The requests carry no
-cookies or usage data, but the sites see the browser's IP address. Disable this in **Settings >
-dither-code > More options > Predicted resets**.
+## License and attribution
 
-The desktop build has the access T3 grants its own interface, including conversations, connected
-computers, and commands. Read [docs/desktop.md](docs/desktop.md) before using it.
+[PolyForm Noncommercial 1.0.0](LICENSE)
 
-## Roadmap
-
-The current release includes themes, home widgets, bot threads, profiles, screenshot mode, the
-floating browser preview, the Assistant group, and the `npx dither-code` installer. Next priorities
-are a lighter glow transition, a pull requests widget, profile improvements, and small CSS polish.
-The project stays read-only toward T3, uses explicit hosts, avoids continuous repainting, and keeps
-the overlay minimal.
-
-## Building and developing
-
-```sh
-npm install
-npm run build
-```
-
-Then load `dist/` as an unpacked extension in `chrome://extensions`.
-
-| Command | Purpose |
-| --- | --- |
-| `npm run build` | Build the browser extension |
-| `npm run build:desktop` | Build the desktop frontend |
-| `npm run dev` | Rebuild on change |
-| `npm test` | Run unit tests |
-| `npm run verify` | Build and test before committing |
-| `npm run harness` | Serve the T3-shaped test harness |
-| `npm run screenshots` | Render harness scenarios |
-| `npm run release:package` | Build the release ZIP |
-| `npm run release:check` | Check the release ZIP against the harness |
-
-T3 selectors live in `src/config.js`. Changes are recorded in [CHANGELOG.md](CHANGELOG.md), and
-additional operational references cover the
-[floating preview](docs/floating-preview.md), [assistant group](docs/assistant-group.md), and
-[performance notes](docs/notes/PERFORMANCE.md).
-
-## License
-
-[PolyForm Noncommercial 1.0.0](LICENSE) permits noncommercial use, forks, and changes. Shared copies
-must keep every `Required Notice:` line from [LICENSE](LICENSE). Commercial use requires separate
-permission.
-
-</details>
+Required Notice: Copyright 2026 Alex Wang (https://github.com/alextyhwang/dither-code)

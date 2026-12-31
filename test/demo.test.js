@@ -81,11 +81,10 @@ test("screenshot mode covers sidebar, breadcrumb and messages, and restores ever
   assert.notEqual(doc.getElementById("code").textContent, "my-private.md");
   assert.equal(doc.getElementById("fold").textContent, "Worked for 10m 33s", "T3's own labels stay");
   assert.equal(doc.getElementById("editor").textContent, "my draft", "the composer is never touched");
-  // The bot row keeps working: still recognized, and its name is a stand-in.
-  const bot = doc.querySelector('[data-sidebar-row="env1:bot1"]');
-  assert.ok(bot.hasAttribute(T3PLUS.botAttr));
-  assert.match(bot.getAttribute("aria-description"), /^Lipp Code bot: /);
-  assert.ok(!bot.getAttribute("aria-description").includes("Orchestrator"), "bot name is a stand-in");
+  // A title containing an old marker is masked like any other thread.
+  const legacy = doc.querySelector('[data-sidebar-row="env1:bot1"]');
+  assert.equal(legacy.getAttribute("aria-description"), null);
+  assert.ok(!legacy.querySelector("[dir]").textContent.includes("Orchestrator"));
 
   // T3 re-renders a message: the new text is covered on the next pass.
   doc.getElementById("prose").firstChild.nodeValue = "New private reply from Dr. Smith.";

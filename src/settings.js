@@ -1,5 +1,4 @@
 import { DEFAULT_SETTINGS, DITHER_SIZES, DITHER_STYLES, GRADIENT_MODES, IMAGE_SOURCES, STORAGE_KEYS, normalizeAccent } from "./config.js";
-import { normalizeGroupRules } from "./routineGroups.js";
 import { createKeyStore } from "./storage.js";
 
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -40,10 +39,8 @@ function normalizeLook(source) {
  */
 export function normalizeSettings(raw) {
   const source = isObject(raw) ? raw : {};
-  const sidebar = isObject(source.sidebar) ? source.sidebar : {};
   const home = isObject(source.home) ? source.home : {};
   const usagePage = isObject(source.usagePage) ? source.usagePage : {};
-  const routines = isObject(source.routines) ? source.routines : {};
   const demo = isObject(source.demo) ? source.demo : {};
 
   const d = DEFAULT_SETTINGS;
@@ -51,17 +48,6 @@ export function normalizeSettings(raw) {
     version: d.version,
     ...normalizeLook(source),
     ownLook: isObject(source.ownLook) ? normalizeLook(source.ownLook) : null,
-    sidebar: {
-      profiles: bool(sidebar.profiles, d.sidebar.profiles),
-      bots: bool(sidebar.bots, d.sidebar.bots),
-      compactHeader: bool(sidebar.compactHeader, d.sidebar.compactHeader),
-      // Settings older than v3 had Title first off by default, and a reinstall
-      // could save that default; v3 turns it on once, then the choice sticks.
-      titleFirst: Number(source.version) >= 3 ? bool(sidebar.titleFirst, d.sidebar.titleFirst) : d.sidebar.titleFirst,
-    },
-    routines: {
-      groupRules: normalizeGroupRules(routines.groupRules, d.routines.groupRules),
-    },
     home: {
       widgets: bool(home.widgets, d.home.widgets),
     },

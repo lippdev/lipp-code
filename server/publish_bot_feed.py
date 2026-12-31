@@ -1,22 +1,18 @@
-"""Publishes t3plus-bots.json: bot and routine state, schedules and the
-active threads of each bot's project.
+"""Publish configured routines and optional task project metadata to t3plus-bots.json.
 
 A routine is a thread the owner listed in the `routines` array of t3plus.json
 (feedconfig.ROUTINES_CONFIG): by thread id (or "<environmentId>:<threadId>"),
 or by the id of a schedule, whose thread it is (for a schedule that starts a
 new thread each time, its latest run: T3 titles each run after the schedule).
-A schedule alone never makes a thread a routine. Any thread still titled with
-the old bot marker is a bot too. A scheduled routine is named after its
+A schedule alone never makes a thread a routine. A scheduled routine is named after its
 schedule; a thread running several differently named schedules keeps its own
 title.
 Only schedule metadata is read (title, next run, last run time and result),
 never the task prompt or any message body.
 
 Reads T3's statev2.sqlite READ-ONLY (never writes it) and writes one small
-JSON file into the feed folder, next to t3plus.json (see feedconfig.py). The
-dither-code extension fetches it to show workload or the next update under each bot's name and,
-for the Assistant group, to count sub-threads and to draw rows T3 is not
-showing (threads in a collapsed shelf). install_feed_task.ps1 runs it every
+JSON file into the feed folder, next to t3plus.json (see feedconfig.py).
+Thread names never opt a project into this feed. install_feed_task.ps1 runs it every
 2 minutes, through publish_all.py.
 
     bots:    { "<threadId>": { text: "", role: "assistant", at: null, model, effort, computer,
@@ -33,8 +29,7 @@ showing (threads in a collapsed shelf). install_feed_task.ps1 runs it every
              the Assistant's project (feedconfig.ASSISTANT_PROJECT) and its T3 title
     threads: { "<threadId>": { title, projectId, status, pinned, children,
                                updatedAt } }
-             top-level threads of the Assistant's project (and of marked bots'
-             projects) that T3 lists as active
+             top-level threads of the configured Assistant project that T3 lists as active
              (not settled, snoozed or archived), newest first
 
     python publish_bot_feed.py [--db PATH] [--out PATH] [--once-print]
@@ -43,7 +38,6 @@ import argparse
 import json
 import os
 import re
-import socket
 import sqlite3
 import sys
 import tempfile
@@ -55,7 +49,6 @@ USERDATA = str(feedconfig.USERDATA)
 DEFAULT_DB = os.path.join(USERDATA, "statev2.sqlite")
 DEFAULT_OUT = str(feedconfig.FEED_DIR / "t3plus-bots.json")
 # The built-in title markers: the current one, and the one from before the rename.
-MARKERS = ("[[dither-code:bot:v1]]", "[[t3plus:bot:v1]]")
 MAX_BOTS = 48
 MAX_PROJECT_THREADS = 100
 MAX_RUNS = 60
@@ -84,27 +77,6 @@ def configured_routines(path=None, environment: str | None = None) -> set:
         if prefix and value.startswith(prefix):
             out.add(value[len(prefix):])
     return out
-
-
-def model_label(model: str) -> str:
-    """claude-opus-5-5 -> Opus 5.5, gpt-6.1-sol -> GPT-6.1 Sol; anything else unchanged."""
-    m = re.fullmatch(r"claude-([a-z]+)-(\d+)-(\d+)(?:-.*)?", model or "")
-    if m:
-        return f"{m.group(1).capitalize()} {m.group(2)}.{m.group(3)}"
-    m = re.fullmatch(r"gpt-([\d.]+)(?:-(.+))?", model or "")
-    if m:
-        return f"GPT-{m.group(1)}" + (f" {m.group(2).replace('-', ' ').title()}" if m.group(2) else "")
-    return (model or "")[:32]
-
-
-def computer_label() -> str:
-    name = os.environ.get("T3PLUS_COMPUTER") or socket.gethostname() or ""
-    return name[:1].upper() + name[1:32]
-
-
-def is_bot_title(title: str) -> bool:
-    words = (title or "").split()
-    return bool(words) and (words[0] in MARKERS or words[-1] in MARKERS)
 
 
 def is_listed(payload: dict) -> bool:
@@ -306,34 +278,10 @@ def collect(db_path: str, assistant_project: str | None = feedconfig.ASSISTANT_P
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
     now = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     try:
-        threads = conn.execute(
-            "SELECT thread_id, title, payload_json FROM orchestration_v2_projection_threads "
-            "WHERE deleted_at IS NULL AND archived_at IS NULL AND (title LIKE ? OR title LIKE ?)",
-            tuple(f"%{marker}%" for marker in MARKERS),
-        ).fetchall()
         bots = {}
         projects = {assistant_project} if assistant_project else set()
         children = child_counts(conn)
         scheduled, runs = schedules(conn)
-        computer = computer_label()
-        for thread_id, title, thread_payload in threads[:MAX_BOTS]:
-            if not is_bot_title(title):
-                continue
-            try:
-                payload = json.loads(thread_payload)
-            except (ValueError, TypeError):
-                payload = {}
-            selection = payload.get("modelSelection") or {}
-            effort = next((o.get("value") for o in selection.get("options") or [] if o.get("id") == "reasoningEffort"), None)
-            meta = {"model": model_label(str(selection.get("model") or "")), "effort": str(effort or "")[:16], "computer": computer}
-            state = {
-                **shell(conn, thread_id, payload, children),
-                "settled": payload.get("settledOverride") == "settled",
-                "snoozed": is_snoozed(payload, now),
-            }
-            if state["projectId"]:
-                projects.add(state["projectId"])
-            bots[thread_id] = {"text": "", "role": "assistant", "at": None, **meta, **state, **schedule_fields(scheduled.get(thread_id))}
         # Threads listed in the config are routines, named after their schedule
         # (or their title when they have none or several).
         listed_threads = {thread_id for thread_id, schedule in scheduled.items() if schedule["_ids"] & routines}

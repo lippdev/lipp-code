@@ -19,21 +19,5 @@ export const FEED_BASE = "";
 /** Base URL of a compatible task API (docs/setup.md), ending in "/". Empty: no Tasks or Calendar. */
 export const TASKS_BASE = "";
 
-/**
- * Optional Assistant group (docs/assistant-group.md): the Assistant's row heads
- * a group at the top of the sidebar and opens this project's new-thread draft,
- * whose headline greets ownerName. The active top-level threads of the project
- * sit under it, except workers whose title starts with one of skipTitlePrefixes.
- * botThreadId is the Assistant's id for its face and profile membership (a
- * thread id of your choice; settings saved for it follow it). label names the
- * row (default "Assistant"). server/feedconfig.py ASSISTANT_PROJECT repeats
- * projectId. Example:
- *   Object.freeze({ botThreadId: "<thread id>", projectId: "<project id>", label: "Assistant", ownerName: "", skipTitlePrefixes: Object.freeze([]) })
- */
+/** Optional project for task and calendar details, e.g. Object.freeze({ projectId: "..." }). */
 export const ASSISTANT_GROUP = null;
-
-/**
- * Names that make a routine group of their own across projects (docs/assistant-group.md,
- * "Routine groups"), until Settings > dither-code > Routine groups has a list. Example: ["Reports"].
- */
-export const ROUTINE_GROUP_RULES = Object.freeze([]);

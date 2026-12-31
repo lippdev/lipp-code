@@ -121,7 +121,6 @@ export function createDemoMode(doc) {
       const aria = (row.getAttribute("aria-label") ?? "").trim();
       const thread = Boolean(aria) && row.getAttribute("role") === "button";
       const project = thread && aria.includes(", ") ? aria.slice(aria.lastIndexOf(", ") + 2) : "";
-      const bot = row.hasAttribute(T3PLUS.botAttr);
       let shown = "";
       eachText(row, (n, parent) => {
         if (parent.closest("svg")) return; // a badge's letters: coverSvgBadge below
@@ -133,7 +132,6 @@ export function createDemoMode(doc) {
           if (!thread) return named("project")(value); // a project folder or a thread group
           // The title comes before the project in the label; a cut-off label still opens with it.
           const isTitle = aria === core || aria.startsWith(`${core},`);
-          if (isTitle && bot) return value; // Lipp Code shows the bot's own stand-in
           if (isTitle) return named("title")(value);
           if (core === project) return named("project")(value);
           // On the last line, a leading icon means the machine; otherwise it is a branch.
@@ -155,7 +153,6 @@ export function createDemoMode(doc) {
     if (!nav) return;
     const items = [...nav.querySelectorAll("li")].filter((li) => li.getAttribute("aria-hidden") !== "true");
     items.forEach((li, index) => {
-      if (li.querySelector(`[${T3PLUS.botBreadcrumbAttr}]`)) return;
       const label = li.querySelector('[data-slot="workspace-breadcrumb-text"]');
       eachText(label ?? li, (n) => swap(n, (v) => (v.trim() === "New thread" ? v : named(index === 0 ? "project" : "title")(v))));
       if (index === 0) {
@@ -175,7 +172,7 @@ export function createDemoMode(doc) {
     for (const popup of doc.querySelectorAll(T3_SELECTORS.tooltipPopup)) {
       const title = popup.querySelector(T3_SELECTORS.hoverCardTitle);
       if (!title) continue; // only T3's thread hover card
-      if (!title.hasAttribute(T3PLUS.botHoverAttr)) eachText(title, (n) => swap(n, named("title")));
+      eachText(title, (n) => swap(n, named("title")));
       eachText(popup, (n) => {
         if (title.contains(n)) return;
         // Known labels keep their stand-in; a lone word with no digits is the machine.
@@ -285,10 +282,6 @@ export function createDemoMode(doc) {
     /** Just the hover cards (called before paint when one opens). */
     applyPopups() {
       if (active) popups();
-    },
-    /** A stand-in for labels dither-code draws itself (profiles, bots). */
-    label(kind, real) {
-      return book.fake(kind, real);
     },
     restore() {
       active = false;

@@ -626,13 +626,13 @@ test('relative due times are compact, past ones read overdue, and far dates fall
   assert.equal(text(at(3 * 86_400_000 + 3_600_000)), 'Due in 3d');
   assert.equal(text(at(-3 * 3_600_000 - 60_000)), '3h overdue');
   assert.equal(text(at(-2 * 86_400_000 - 60_000)), '2d overdue');
-  assert.match(text(at(13 * 86_400_000)), /^Due Nov 30$/);
+  assert.equal(text(at(13 * 86_400_000)), 'Due ' + new Date(2026, 10, 30).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
   assert.equal(text('2026-11-17'), 'Due today');
   assert.equal(text('2026-11-18'), 'Due tomorrow');
   assert.equal(text('2026-11-20'), 'Due in 3d');
   assert.equal(text('2026-11-15'), '2d overdue');
   assert.equal(text(null), undefined);
-  assert.match(relativeDue(at(45 * 60_000), now).title, /^Due Tue, Nov 17, 12:45/);
+  assert.equal(relativeDue(at(45 * 60_000), now).title, 'Due ' + new Date(2026, 10, 17, 12, 45).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
 });
 
 test('homework rows open MyCourses from a book icon instead of a chip, and due times tick each minute', () => {

@@ -104,7 +104,7 @@ for (const [name, open] of surfaces) {
     } finally { app.stop(); dom.window.close(); }
   });
 
-  test(`${name}: the dither-code settings mount on the settings route, and the compact header is for the web only`, async () => {
+  test(name + ": settings mount while the native sidebar stays intact", async () => {
     const dom = open("/settings/appearance", `${T3_APPEARANCE_HTML}${sidebarHtml()}`);
     const doc = dom.window.document;
     const { app } = createApp(dom);
@@ -112,12 +112,12 @@ for (const [name, open] of surfaces) {
       await app.start();
       app.watcher.flush();
       const text = doc.body.textContent;
-      assert.ok(text.includes("Title first"), "the panel is on the page");
-      assert.equal(text.includes("Compact sidebar header"), name === "web");
+      assert.ok(text.includes("Usage graphs"));
+      assert.equal(text.includes("Compact sidebar header"), false);
       assert.equal(doc.querySelector(".t3plus-badge").textContent, name === "web" ? "Extension" : "Desktop");
-      assert.equal(doc.documentElement.hasAttribute("data-t3plus-compact-sidebar"), name === "web");
-      assert.ok(doc.documentElement.hasAttribute("data-t3plus-title-first"));
-      assert.equal(doc.querySelectorAll("[data-t3plus-bot]").length, 1);
+      assert.equal(doc.documentElement.hasAttribute("data-t3plus-compact-sidebar"), false);
+      assert.equal(doc.documentElement.hasAttribute("data-t3plus-title-first"), false);
+      assert.equal(doc.querySelectorAll("[data-t3plus-bot]").length, 0);
     } finally { app.stop(); dom.window.close(); }
   });
 }

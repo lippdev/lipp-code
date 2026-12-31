@@ -28,11 +28,11 @@ export function releaseNotes(info) {
 
 ### Install
 
-Paste this in a terminal with Node 20 or newer, for your browser or the T3 Code desktop app (experimental, macOS and Windows). The same command updates dither-code:
+Download the attached \`install.mjs\` file. With Node 20 or newer, run this command from the download folder.
 
     ${INSTALL_COMMAND}
 
-By hand: unzip the dither-code ZIP into your extension folder and load it in chrome://extensions (Developer mode), then refresh https://app.t3.codes. The dither-code-desktop ZIP is for the desktop app; see the README inside it.
+Choose the browser extension or T3 Code desktop app. The desktop frontend runs with T3 Code’s permissions. For manual setup, see the [installation guide](https://github.com/lippdev/lipp-code#installation).
 `;
 }
 
@@ -46,13 +46,13 @@ export async function packageRelease({ cwd = root, info } = {}) {
   if (manifest.version !== info.version) throw new Error("Built manifest has the wrong version.");
   const directory = join(cwd, "release");
   await mkdir(directory, { recursive: true });
-  const name = `dither-code-${info.tag}.zip`;
+  const name = `lipp-code-${info.tag}.zip`;
   const path = join(directory, name);
-  await writeZip(join(cwd, "dist"), `dither-code-${info.tag}`, path);
+  await writeZip(join(cwd, "dist"), `lipp-code-${info.tag}`, path);
   // dither-code's own files and the script only: T3's client is copied on the user's computer.
-  const desktopName = `dither-code-desktop-${info.tag}.zip`;
+  const desktopName = `lipp-code-desktop-${info.tag}.zip`;
   const desktop = { name: desktopName, path: join(directory, desktopName) };
-  await writeZip(join(cwd, "dist-desktop"), `dither-code-desktop-${info.tag}`, desktop.path);
+  await writeZip(join(cwd, "dist-desktop"), `lipp-code-desktop-${info.tag}`, desktop.path);
   // The same name in every release: the command asks for releases/latest/download/install.mjs.
   const installer = { name: "install.mjs", path: join(directory, "install.mjs"), type: "text/javascript" };
   await copyFile(join(cwd, "dist-install", "install.mjs"), installer.path);
@@ -85,7 +85,7 @@ export async function publishRelease({ cwd = root, repository = process.env.GITH
   const artifact = await pack({ cwd, info });
   const json = (value) => ({ headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) });
   if (!release) {
-    release = await request(endpoint, { method: "POST", ...json({ tag_name: info.tag, target_commitish: target, name: `dither-code ${info.version}`, body: artifact.notes, draft: true }) });
+    release = await request(endpoint, { method: "POST", ...json({ tag_name: info.tag, target_commitish: target, name: `Lipp Code ${info.version}`, body: artifact.notes, draft: true }) });
   }
   if (!Number.isSafeInteger(release.id)) throw new Error("GitHub returned an invalid release ID.");
   for (const { name, path, type = "application/zip" } of [artifact, ...(artifact.extras ?? [])]) {

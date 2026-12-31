@@ -44,7 +44,7 @@ export function openPageStore(win) {
     req.onupgradeneeded = () => req.result.createObjectStore(TABLE);
     return createDatabaseStore(await request(req));
   })().catch((error) => {
-    win.console?.warn?.("dither-code: page storage is unavailable, so changes last until the next reload", error);
+    win.console?.warn?.("Lipp Code: page storage is unavailable, so changes last until the next reload", error);
     return createMemoryStore();
   }));
   return {

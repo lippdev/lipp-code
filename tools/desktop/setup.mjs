@@ -1,4 +1,4 @@
-// `npx dither-code`: asks where T3 Code is used, then sets dither-code up there. A later run
+// `node install.mjs`: asks where T3 Code is used, then sets Lipp Code up there. A later run
 // asks nothing and brings what is installed up to date.
 //
 //   (nothing)          ask, or update what is there
@@ -16,17 +16,17 @@ import { Cancelled, createUi } from "./ui.mjs";
 
 const T3_URL = "https://app.t3.codes";
 
-const HELP = `dither-code: an unofficial add-on for T3 Code.
+const HELP = `Lipp Code: an unofficial add-on for T3 Code.
 
-  npx dither-code            set it up, or update what is there
-  npx dither-code browser    only your browser
-  npx dither-code desktop    only the T3 Code desktop app (macOS and Windows, experimental)
-  npx dither-code check      say what a run would do; changes nothing
-  npx dither-code remove     undo everything
-  npx dither-code app <path> a T3 Code desktop app in an unusual place
-  npx dither-code version    the newest version, and yours
+  node install.mjs            set it up, or update what is there
+  node install.mjs browser    only your browser
+  node install.mjs desktop    only the T3 Code desktop app (macOS and Windows, experimental)
+  node install.mjs check      say what a run would do; changes nothing
+  node install.mjs remove     undo everything
+  node install.mjs app <path> a T3 Code desktop app in an unusual place
+  node install.mjs version    the newest version, and yours
 
-More: https://github.com/alextyhwang/dither-code`;
+More: https://github.com/lippdev/lipp-code`;
 
 /** Returns the exit code: 0 fine, 1 refused, 2 `check` found something to do, 130 stopped. */
 export async function setup(args, {
@@ -44,13 +44,13 @@ export async function setup(args, {
     const tick = (what) => (copied === what ? paint.green(" ✓") : "");
     const pick = platform === "darwin" ? "Click Load unpacked, press Cmd+Shift+G, paste, Return, Select" : "Click Load unpacked, paste this folder, Select Folder";
     return [
-      "", `  ${paint.bold("dither-code is ready.")} ${browser.name} lets only you add an extension, so do this once:`, "",
+      "", `  ${paint.bold("Lipp Code is ready.")} ${browser.name} lets only you add an extension, so do this once:`, "",
       `  ${paint.blue("1")}  Paste this in a new tab and press Enter`, `     ${paint.bold(browser.page)}`,
       `  ${paint.blue("2")}  Turn on Developer mode`,
       `  ${paint.blue("3")}  ${pick}`, `     ${paint.bold(folder)}`,
-      ...(browser.snap ? [`     ${browser.name} is a Snap, which cannot open hidden folders. If it does not show up, copy it:`, `     cp -r "${folder}" ~/dither-code   (again after each update)`] : []), "",
+      ...(browser.snap ? [`     ${browser.name} is a Snap, which cannot open hidden folders. If it does not show up, copy it:`, `     cp -r "${folder}" ~/lipp-code   (again after each update)`] : []), "",
       ...(mark ? [
-        `  ${mark}  ${browser.profiles ? `Waiting for dither-code in ${browser.name}` : "Press d when dither-code is in the list"}`,
+        `  ${mark}  ${browser.profiles ? `Waiting for Lipp Code in ${browser.name}` : "Press d when Lipp Code is in the list"}`,
         `  ${paint.dim("Enter copies the folder")}${tick("folder")}${paint.dim(" · a copies the address")}${tick("page")}${paint.dim(" · d done · q later")}`,
       ] : []),
     ];
@@ -58,27 +58,27 @@ export async function setup(args, {
 
   /** `update` only refreshes the files; otherwise the person is helped to load them. */
   async function runBrowser({ update = false } = {}) {
-    const { folder, version, before } = await ui.during("dither-code for your browser", writeExtension(data, extension));
+    const { folder, version, before } = await ui.during("Lipp Code for your browser", writeExtension(data, extension));
     if (before) {
-      log(before === version ? `  dither-code ${version} for your browser is up to date.` : `  dither-code for your browser went from ${before} to ${version}. It reloads itself within a minute.`);
+      log(before === version ? `  Lipp Code ${version} for your browser is up to date.` : `  Lipp Code for your browser went from ${before} to ${version}. It reloads itself within a minute.`);
     }
     if (update) return 0;
     const found = await find(system);
     if (!found.length) {
-      log("\n  No browser that can run dither-code was found. It needs Chrome, Edge, Brave, Helium, Ardia, Arc or another Chromium browser.");
+      log("\n  No browser that can run Lipp Code was found. It needs Chrome, Edge, Brave, Helium, Ardia, Arc or another Chromium browser.");
       log(`  Then open its extensions page, turn on Developer mode, click Load unpacked and choose:\n  ${folder}`);
       return 1;
     }
     if (!terminal) { for (const line of steps(found[0], folder)) log(line); return 0; }
     const id = extensionId(JSON.parse(extension.get("manifest.json").toString("utf8")).key);
     const LATER = {};
-    const picked = await ui.choose("Add dither-code to which browser?", [
+    const picked = await ui.choose("Add Lipp Code to which browser?", [
       ...found.map((browser) => ({ value: browser, label: browser.name, note: browser.isDefault ? "your default" : "" })),
       { value: LATER, label: "Not now", note: "keeps the files" },
     ]);
     if (picked === LATER) { log(`\n  The files are in ${folder}`); return 0; }
     log(paint.dim("  It can read and change pages on app.t3.codes, and no other site."));
-    if (await ran(picked, id)) log(`  ${picked.name} has had dither-code before. Loading this copy replaces that one; your settings stay.`);
+    if (await ran(picked, id)) log(`  ${picked.name} has had Lipp Code before. Loading this copy replaces that one; your settings stay.`);
 
     const started = now();
     let copied = await copy(picked.page, system) ? "page" : "";
@@ -90,14 +90,14 @@ export async function setup(args, {
     });
     if (how !== "seen") { log(`\n  Finish it any time: the files stay in\n  ${folder}`); return 0; }
     const opened = await open(picked, T3_URL);
-    log(`\n  ${paint.green("✓")} ${paint.bold(`dither-code is running in ${picked.name}.`)} ${opened ? "Opening T3 Code." : `Open or reload ${T3_URL} there.`}`);
-    log(paint.dim("  Run npx dither-code again for updates. dither-code then reloads itself."));
+    log(`\n  ${paint.green("✓")} ${paint.bold(`Lipp Code is running in ${picked.name}.`)} ${opened ? "Opening T3 Code." : `Open or reload ${T3_URL} there.`}`);
+    log(paint.dim("  Download the latest install.mjs and run it again to update. Lipp Code then reloads itself."));
     return 0;
   }
 
   async function remove() {
     const gone = await removeExtension(data);
-    if (gone) log("Deleted dither-code's extension files. Also click Remove on dither-code in your browser's extensions page.");
+    if (gone) log("Deleted Lipp Code's extension files. Also click Remove on Lipp Code in your browser's extensions page.");
     if (hasDesktop) return await runDesktop(["remove"], (line) => { if (!gone || line !== "Nothing to remove.") log(line); });
     if (!gone) log("Nothing to remove.");
     return 0;
@@ -106,12 +106,12 @@ export async function setup(args, {
   async function check() {
     const installed = await readInstalled(data);
     const { version } = JSON.parse(extension.get("manifest.json").toString("utf8"));
-    if (installed) log(`Browser: dither-code ${installed.version}${installed.version === version ? "" : `, and ${version} is out`}. ${extensionFolder(data)}`);
+    if (installed) log(`Browser: Lipp Code ${installed.version}${installed.version === version ? "" : `, and ${version} is out`}. ${extensionFolder(data)}`);
     const stale = installed && installed.version !== version;
-    if (!hasDesktop) { if (!installed) log(`dither-code is not in a browser here. ${version} is ready: run npx dither-code.`); return installed && !stale ? 0 : 2; }
+    if (!hasDesktop) { if (!installed) log(`Lipp Code is not in a browser here. ${version} is ready: run node install.mjs.`); return installed && !stale ? 0 : 2; }
     // Only in the browser, on a computer without the desktop app: nothing is missing.
     if (installed && !(await findApps({ platform, places: places ?? appPlaces(system) })).length) return stale ? 2 : 0;
-    if (!installed && !(await findApps({ platform, places: places ?? appPlaces(system) })).length) { log(`dither-code is not in a browser here, and there is no T3 Code desktop app. ${version} is ready: run npx dither-code.`); return 2; }
+    if (!installed && !(await findApps({ platform, places: places ?? appPlaces(system) })).length) { log(`Lipp Code is not in a browser here, and there is no T3 Code desktop app. ${version} is ready: run node install.mjs.`); return 2; }
     const code = await runDesktop(["check"]);
     return code || (stale ? 2 : 0);
   }
@@ -124,16 +124,16 @@ export async function setup(args, {
       log(`${JSON.parse(extension.get("manifest.json").toString("utf8")).version}${installed ? ` (yours, in the browser: ${installed.version})` : ""}`);
       return 0;
     }
-    if (Number(nodeVersion.split(".")[0]) < 20) refuse(`dither-code needs Node 20 or newer. This is Node ${nodeVersion}. Get a newer one from https://nodejs.org.`);
+    if (Number(nodeVersion.split(".")[0]) < 20) refuse(`Lipp Code needs Node 20 or newer. This is Node ${nodeVersion}. Get a newer one from https://nodejs.org.`);
     if (isRoot) refuse("Run this without sudo, as the person who uses T3 Code.");
     const [first, ...rest] = args.map((word) => word.replace(/^--(?=[a-z]+$)/, ""));
     if (first === "app" || (first === "desktop" && hasDesktop)) return await runDesktop(first === "app" ? args : rest);
-    if (first === "desktop") refuse("dither-code supports the T3 Code desktop app on macOS and Windows. On Linux, use: npx dither-code browser");
+    if (first === "desktop") refuse("Lipp Code supports the T3 Code desktop app on macOS and Windows. On Linux, use: node install.mjs browser");
     if (first && rest.length) refuse(`Use ${first} on its own.`);
     if (first === "browser") return await runBrowser();
     if (first === "check") return await check();
     if (first === "remove") return await remove();
-    if (first) refuse(`Unknown word "${args[0]}". Use desktop, browser, check, remove or app <path>, or nothing. npx dither-code help says more.`);
+    if (first) refuse(`Unknown word "${args[0]}". Use desktop, browser, check, remove or app <path>, or nothing. node install.mjs help says more.`);
 
     // A later run: bring what is there up to date, with no question.
     const installed = await readInstalled(data);
@@ -142,7 +142,7 @@ export async function setup(args, {
       const codes = [];
       if (inDesktop) codes.push(await runDesktop([]));
       if (installed) codes.push(await runBrowser({ update: true }));
-      log(paint.dim(installed ? `\n${inDesktop || !hasDesktop ? "" : "  For the desktop app too: npx dither-code desktop\n"}  To load it in a browser: npx dither-code browser` : "\n  For your browser too: npx dither-code browser"));
+      log(paint.dim(installed ? `\n${inDesktop || !hasDesktop ? "" : "  For the desktop app too: node install.mjs desktop\n"}  To load it in a browser: node install.mjs browser` : "\n  For your browser too: node install.mjs browser"));
       return Math.max(...codes);
     }
     // Both looks run while the menu is not up yet; together they take a few milliseconds.
@@ -154,7 +154,7 @@ export async function setup(args, {
       { value: ["desktop"], label: "Desktop app", note: apps.length ? apps.map(({ name }) => name).join(", ") : "not found on this computer" },
       { value: ["browser"], label: "Browser", note: browsers.length ? `${browsers[0].name}${browsers[0].isDefault ? ", your default" : ""}` : "needs a Chromium browser" },
       { value: ["desktop", "browser"], label: "Both", note: "" },
-    ], { start: apps.length ? 0 : 1, intro: "Usage graphs, bots with faces and a dithered glow. Unofficial." });
+    ], { start: apps.length ? 0 : 1, intro: "Usage graphs, three backgrounds and native T3 groups. Unofficial." });
     let code = 0;
     if (where.includes("browser")) code = await runBrowser();
     if (where.includes("desktop")) code = Math.max(code, await runDesktop([]));
@@ -162,7 +162,7 @@ export async function setup(args, {
   } catch (error) {
     if (error instanceof Cancelled) { log(`\n${error.message}`); return 130; }
     // Never a stack trace: run from the one-line command, it would print this whole file.
-    log(error instanceof StampError ? error.message : `dither-code stopped: ${error?.message ?? error}`);
+    log(error instanceof StampError ? error.message : `Lipp Code stopped: ${error?.message ?? error}`);
     return 1;
   }
 }

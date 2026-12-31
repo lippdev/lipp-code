@@ -3,8 +3,6 @@ import { test } from "node:test";
 import { groupRoutines, holdOrder, normalizeGroupRules, orderKeys, routineGroupOf, shortRoutineName, startsWithName } from "../src/routineGroups.js";
 import { nextRunIn, routineBadge } from "../src/botSummary.js";
 import { parseBotFeedText } from "../src/botFeed.js";
-import { normalizeSettings } from "../src/settings.js";
-import { ROUTINE_GROUP_RULES } from "../src/personal.js";
 
 const routine = (key, label, projectId = null, projectTitle = "") => ({ key, label, projectId, projectTitle });
 const ids = (entries) => entries.map((e) => [e.id, e.label, e.routines.map((r) => r.key)]);
@@ -13,8 +11,6 @@ test("group rules: trimmed, without blanks or case-insensitive duplicates; the d
   assert.deepEqual(normalizeGroupRules(["  Reports ", "", "reports", 4, "Life  List"]), ["Reports", "Life List"]);
   assert.deepEqual(normalizeGroupRules(undefined, ["Reports"]), ["Reports"]);
   assert.deepEqual(normalizeGroupRules([], ["Reports"]), [], "an emptied list stays empty");
-  assert.deepEqual(normalizeSettings({}).routines.groupRules, [...ROUTINE_GROUP_RULES]);
-  assert.deepEqual(normalizeSettings({ routines: { groupRules: ["Sports"] } }).routines.groupRules, ["Sports"]);
 });
 
 test("a rule matches whole words at the start of the name", () => {

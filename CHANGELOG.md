@@ -1,6 +1,14 @@
 # Changelog
 
-Short history of dither-code releases (called t3+ before 0.32.0). Details and the roadmap live in README.md.
+Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
+
+## 0.34.0 (2026-12-31)
+
+- Choose OLED, Glass or Dither in Settings → Lipp Code.
+- Read Codex limits for the selected account with a separate local fallback for each environment and instance. Show Antigravity quotas by model family.
+- Use native T3 groups, folders and navigation. An optional compact sidebar preset keeps grouped chats on one line.
+- Renaming a conversation no longer gives it bot behavior or adds its project to the optional feed. Existing titles remain unchanged.
+- Installers and downloads now point at the Lipp Code fork.
 
 ## 0.33.1 (2026-12-29)
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// Downloads the installer from the latest dither-code release and runs it. It holds no
-// other code, so a copy that npx kept from last time still installs the newest dither-code.
-const INSTALLER = "https://github.com/alextyhwang/dither-code/releases/latest/download/install.mjs";
-const BY_HAND = "https://github.com/alextyhwang/dither-code/releases/latest";
+// Downloads the installer from the latest Lipp Code release and runs it. It holds no
+// other code, so a copy that npx kept from last time still installs the newest Lipp Code.
+const INSTALLER = "https://github.com/lippdev/lipp-code/releases/latest/download/install.mjs";
+const BY_HAND = "https://github.com/lippdev/lipp-code/releases/latest";
 /** A slow line gets this long; a dead one should not look like a frozen terminal. */
 const LIMIT_MS = 90000;
 
 const { stdout, env, versions } = process;
 // A small dither bar while the download runs, only in a color terminal.
 const show = stdout.isTTY && !env.NO_COLOR && !env.CI && env.TERM !== "dumb";
-const bar = () => stdout.write(`\r  \u001b[38;5;75m${Array.from({ length: 10 }, (_, i) => " ░▒▓█"[Math.round(2 + 2 * Math.sin(performance.now() / 110 - i * 0.75))]).join("")}\u001b[0m  dither-code`);
+const bar = () => stdout.write(`\r  \u001b[38;5;75m${Array.from({ length: 10 }, (_, i) => " ░▒▓█"[Math.round(2 + 2 * Math.sin(performance.now() / 110 - i * 0.75))]).join("")}\u001b[0m  Lipp Code`);
 let timer = null;
 const clear = () => { clearInterval(timer); if (show) stdout.write("\r\u001b[K"); };
 
@@ -18,7 +18,7 @@ class Stop extends Error {}
 
 async function download() {
   const response = await fetch(INSTALLER, { signal: AbortSignal.timeout(LIMIT_MS) });
-  if (response.status === 404) throw new Stop("GitHub has no dither-code release to download right now. Try again in a few minutes.");
+  if (response.status === 404) throw new Stop("GitHub has no Lipp Code release to download right now. Try again in a few minutes.");
   if (response.status === 403 || response.status === 429) throw new Stop(`GitHub is limiting downloads from your network (HTTP ${response.status}). Try again later.`);
   if (!response.ok) throw new Error(`GitHub answered HTTP ${response.status}`);
   const code = Buffer.from(await response.arrayBuffer());
@@ -38,7 +38,7 @@ function reason(error) {
 }
 
 try {
-  if (Number(versions.node.split(".")[0]) < 20) throw new Stop(`dither-code needs Node 20 or newer. This is Node ${versions.node}. Get a newer one from https://nodejs.org.`);
+  if (Number(versions.node.split(".")[0]) < 20) throw new Stop(`Lipp Code needs Node 20 or newer. This is Node ${versions.node}. Get a newer one from https://nodejs.org.`);
   if (show) { bar(); timer = setInterval(bar, 50); }
   let code;
   try {
@@ -52,6 +52,6 @@ try {
   await import(`data:text/javascript;base64,${code}`);
 } catch (error) {
   clear();
-  console.error(`${reason(error)}${/^dither-code needs Node/.test(error.message) ? "" : `\nTo install by hand instead: ${BY_HAND}`}`);
+  console.error(`${reason(error)}${/^Lipp Code needs Node/.test(error.message) ? "" : `\nTo install by hand instead: ${BY_HAND}`}`);
   process.exitCode = 1;
 }

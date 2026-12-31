@@ -4,6 +4,6 @@
 import { ASSISTANT_GROUP } from "../src/personal.js";
 
 export const withAssistantIds = (text) => !ASSISTANT_GROUP ? text : text
-  .replaceAll("bot1", ASSISTANT_GROUP.botThreadId)
+  .replaceAll("bot1", ASSISTANT_GROUP.botThreadId ?? "bot1")
   .replaceAll("p-ops", ASSISTANT_GROUP.projectId)
-  .replaceAll("Worker:", ASSISTANT_GROUP.skipTitlePrefixes[0]);
+  .replaceAll("Worker:", ASSISTANT_GROUP.skipTitlePrefixes?.[0] ?? "Worker:");

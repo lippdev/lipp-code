@@ -1,4 +1,4 @@
-import { requestKind } from "./bots.js";
+import { requestKind } from "./threadStatus.js";
 import { feedEntry } from "./botFeed.js";
 
 /** One readable line, with attention first and the open count as the quiet fallback. */

@@ -1,5 +1,3 @@
-import { ROUTINE_GROUP_RULES } from "./personal.js";
-
 // DOM hooks and constants that depend on T3 Code's private UI.
 //
 // T3 Nightly changes often. Most T3 selectors dither-code relies on live in this file.
@@ -170,25 +168,6 @@ export const T3PLUS = Object.freeze({
   filteredAttr: "data-t3plus-filtered",
   /** Marks the open thread's row when it is outside the active profile. */
   outsideAttr: "data-t3plus-outside",
-  /** On a bot thread row. Value: status (working | attention | failed | done | waiting | idle). */
-  botAttr: "data-t3plus-bot",
-  /** On the visible title span inside a bot row. */
-  botTitleAttr: "data-t3plus-bot-title",
-  /** On a bot row: T3's state classes on its title as words (bots.js botTitleTone), for the shown name's weight and color. */
-  botToneAttr: "data-t3plus-bot-tone",
-  /** On a bot row and its wrapper when it owns nested child threads. */
-  botChildAttr: "data-t3plus-bot-child",
-  /** The bot thread key that owns a nested child row. */
-  botChildParentAttr: "data-t3plus-bot-child-of",
-  /** Present on a child row while its bot parent is collapsed. */
-  botChildCollapsedAttr: "data-t3plus-bot-child-collapsed",
-  /** The owned expand/collapse control on a bot row. */
-  botToggleAttr: "data-t3plus-bot-toggle",
-  /** On a bot row's second line (T3's title line), set by bots.js; the Assistant group mounts its summary there. */
-  botTitleLineAttr: "data-t3plus-bot-title-line",
-  /** On the open bot thread's breadcrumb heading, and on a bot's thread hover card title. */
-  botBreadcrumbAttr: "data-t3plus-bot-breadcrumb",
-  botHoverAttr: "data-t3plus-bot-hover",
   /** On the dither-code entry in T3's Settings sidebar. */
   settingsNavAttr: "data-t3plus-settings-nav",
   /** The home widgets under T3's new-thread composer. */
@@ -240,13 +219,6 @@ export const T3PLUS = Object.freeze({
   detailsTasksLayoutAttr: "data-t3plus-tasks-layout",
   detailsTasksHostAttr: "data-t3plus-tasks-host",
 });
-
-/** The exact title token that marks a thread as a bot/orchestrator. */
-export const DEFAULT_BOT_MARKER = "[[dither-code:bot:v1]]";
-/** The built-in marker from before the rename. Titles that carry it stay bots. */
-export const LEGACY_BOT_MARKER = "[[t3plus:bot:v1]]";
-/** Shape a configured marker must have: one [[...]] token, no spaces. */
-export const BOT_MARKER_PATTERN = /^\[\[[A-Za-z0-9:._-]{1,48}\]\]$/;
 
 export const STORAGE_KEYS = Object.freeze({
   settings: "t3plus.settings.v1",
@@ -332,18 +304,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   }),
   /** The look someone made themselves, kept while a ready-made theme is on (themes.js): { composerGradient, glass }. */
   ownLook: null,
-  sidebar: Object.freeze({
-    profiles: true,
-    bots: true,
-    /** Hide the "T3 Code" logo row and put T3's collapse button before the breadcrumbs. */
-    compactHeader: true,
-    /** Title on top, then project and icons (on since 0.23.4; settings v3 turns it on once). */
-    titleFirst: true,
-  }),
-  routines: Object.freeze({
-    /** Names that make a routine group of their own across projects (routineGroups.js). */
-    groupRules: ROUTINE_GROUP_RULES,
-  }),
   home: Object.freeze({
     /** Activity, limits and spend under the new-thread composer. */
     widgets: true,
@@ -381,50 +341,6 @@ export const SAMPLE_IMAGE_PATH = WALLPAPERS[0].path;
  */
 export const DITHER_CELL_CSS = Object.freeze({ fine: 4 / 3, medium: 2, large: 3 });
 
-/**
- * Bot avatar shapes: CSS clip-path for each. The avatar is a square tile
- * clipped to the shape; the status dot sits outside the clip.
- */
-export const BOT_SHAPES = Object.freeze({
-  circle: "circle(50% at 50% 50%)",
-  square: "inset(4% round 26%)",
-  triangle: "polygon(50% 4%, 97% 92%, 3% 92%)",
-  diamond: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)",
-  hexagon: "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)",
-  star: "polygon(50% 0, 62% 35%, 99% 36%, 69% 58%, 80% 95%, 50% 73%, 20% 95%, 31% 58%, 1% 36%, 38% 35%)",
-  // Balls (BOT_SKINS): the shape brings its own colors and markings.
-  // A fat football on the diagonal (tips at the bottom-left and top-right corners), so it fills the tile.
-  football: "polygon(4.7% 95.3%, 20.1% 97.7%, 31.8% 96.4%, 42.0% 93.7%, 51.3% 90.0%, 59.6% 85.5%, 67.2% 80.1%, 74.0% 74.0%, 80.1% 67.2%, 85.5% 59.6%, 90.0% 51.3%, 93.7% 42.0%, 96.4% 31.8%, 97.7% 20.1%, 95.3% 4.7%, 79.9% 2.3%, 68.2% 3.6%, 58.0% 6.3%, 48.7% 10.0%, 40.4% 14.5%, 32.8% 19.9%, 26.0% 26.0%, 19.9% 32.8%, 14.5% 40.4%, 10.0% 48.7%, 6.3% 58.0%, 3.6% 68.2%, 2.3% 79.9%)",
-  basketball: "circle(50% at 50% 50%)",
-});
-
-/**
- * Shapes with a fixed look of their own: the bot's color is ignored and this
- * light -> mid -> dark ramp is used instead; src/botArt.js draws the markings
- * (football laces in white, basketball seams in the dark stop).
- */
-export const BOT_SKINS = Object.freeze({
-  football: Object.freeze({ stops: ["#d9915a", "#94491f", "#3f1a08"] }),
-  // lift brightens the body so the dark seams stand out from the dither.
-  basketball: Object.freeze({ stops: ["#ffc38a", "#f26f1d", "#4a1c06"], lift: 0.16 }),
-});
-
-/**
- * Bot avatar colors. Each is a fixed light -> mid -> dark ramp, rendered as an
- * ordered-dither gradient (src/botArt.js). Users pick the color, never the stops.
- */
-export const BOT_COLORS = Object.freeze({
-  blue: Object.freeze({ label: "Blue", stops: ["#a8d1ff", "#3b82f6", "#1e2f8a"] }),
-  red: Object.freeze({ label: "Red", stops: ["#ffb4a8", "#ef4444", "#7f1d1d"] }),
-  orange: Object.freeze({ label: "Orange", stops: ["#ffd59e", "#f97316", "#7c2d12"] }),
-  yellow: Object.freeze({ label: "Yellow", stops: ["#fff4a8", "#eab308", "#6b3a0f"] }),
-  green: Object.freeze({ label: "Green", stops: ["#bff7cb", "#22c55e", "#14532d"] }),
-  teal: Object.freeze({ label: "Teal", stops: ["#aaf5ec", "#14b8a6", "#123f45"] }),
-  purple: Object.freeze({ label: "Purple", stops: ["#ddd0ff", "#8b5cf6", "#3b0a64"] }),
-  pink: Object.freeze({ label: "Pink", stops: ["#ffc6e4", "#ec4899", "#831843"] }),
-  gray: Object.freeze({ label: "Gray", stops: ["#ececf0", "#7a7a85", "#26262c"] }),
-});
-
 export const IMAGE_LIMITS = Object.freeze({
   /** Files above this are rejected before decoding. */
   maxInputBytes: 15 * 1024 * 1024,
@@ -437,9 +353,7 @@ export const IMAGE_LIMITS = Object.freeze({
 
 const MAX_BOTS = 24;
 export const BOT_LIMITS = Object.freeze({
-  /** Most bots dither-code keeps presentation for. */
-  maxBots: MAX_BOTS,
-  /** Most bot threads remembered from the sidebar (Settings lists them) or read from the bot feed. */
+  /** Maximum entries in the optional compatibility feed. */
   maxKnownBots: MAX_BOTS * 2,
   /** Longest preview text kept from the bot feed. */
   maxPreviewChars: 280,

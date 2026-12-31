@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Lipp Code",
-  "version": "0.33.1",
-  "description": "Usage graphs, bots with faces, profiles and a dithered glow for T3 Code. Unofficial.",
+  "version": "0.34.0",
+  "description": "OLED, Glass and Dither backgrounds, account usage charts and native T3 Code groups. Unofficial.",
   "minimum_chrome_version": "120",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApPURnjyeWUO8QnTRav2iVjzZq2dtl/kfmDskznOTAawIm1tfo44mmOyjhIpYUEQzHxykuCTMwyHo6EoNtc2c05kvJ463R93tVta8eAqX4y7ObfKOrNQEKCycEUrS48nCWnxxHrIjX1G8dcyhXVzxmLdrtszdzm7UxBhW9hQl/R4gGk6DLzfTZ0SwkP5BG2au6Aq1qbH7OZNvQowgW7JAYPguKzyuIC2jpths6O6NRuoEMfmS7U2O0rObG3/HCa5sUH1nMaTVY8NDvtLH2FOAJ97ffDn0YTcbeTpWXIfNYIdg8hFKvXE9TMCkKAGRTU9HoCzyVoceii/pi5b7vV6TIQIDAQAB",
   "icons": {

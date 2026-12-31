@@ -14,6 +14,8 @@ const dist = join(root, "dist");
 
 async function copyStatic() {
   await cp(join(root, "manifest.json"), join(dist, "manifest.json"));
+  await cp(join(root, "LICENSE"), join(dist, "LICENSE"));
+  await cp(join(root, "presets"), join(dist, "presets"), { recursive: true });
   await cp(join(root, "src/styles/content.css"), join(dist, "content.css"));
   await cp(join(root, "assets"), join(dist, "assets"), { recursive: true });
   await cp(join(root, "icons"), join(dist, "icons"), { recursive: true, filter: (src) => !src.endsWith(".svg") });
@@ -62,7 +64,8 @@ async function buildDesktop() {
   await cp(join(root, "tools/desktop/stamp.mjs"), join(out, "stamp.mjs"));
   await cp(join(root, "docs/desktop.md"), join(out, "README.md"));
   await cp(join(root, "LICENSE"), join(out, "LICENSE"));
-  console.log(`dither-code: built ${out}`);
+  await cp(join(root, "presets"), join(out, "presets"), { recursive: true });
+  console.log(`Lipp Code: built ${out}`);
   await buildExtension();
   await buildInstaller({ desktop: await readFolder(payload), browser: await readFolder(dist) });
 }
@@ -85,13 +88,14 @@ async function buildInstaller(sets) {
     outfile,
     bundle: true,
     platform: "node",
+    banner: { js: (await readFile(join(root, "LICENSE"), "utf8")).split(/\r?\n/).map(line => "// " + line).join("\n") },
     format: "esm",
     target: "node18", // so an old Node gets install.mjs's own message
     legalComments: "none",
     logLevel: "info",
     define: { __T3PLUS_INSTALLER__: "true", __T3PLUS_FILES__: JSON.stringify(pack(sets)) },
   });
-  console.log(`dither-code: built ${outfile}`);
+  console.log(`Lipp Code: built ${outfile}`);
 }
 
 async function buildExtension() {
@@ -99,7 +103,7 @@ async function buildExtension() {
   await mkdir(dist, { recursive: true });
   await copyStatic();
   await esbuild.build(options);
-  console.log(`dither-code: built ${dist}`);
+  console.log(`Lipp Code: built ${dist}`);
 }
 
 if (process.argv.includes("--desktop")) {
@@ -116,7 +120,7 @@ if (process.argv.includes("--watch")) {
     plugins: [{ name: "static", setup: (build) => build.onEnd(() => copyStatic()) }],
   });
   await ctx.watch();
-  console.log("dither-code: watching for changes");
+  console.log("Lipp Code: watching for changes");
 } else {
   await buildExtension();
 }

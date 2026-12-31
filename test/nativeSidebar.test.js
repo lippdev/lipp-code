@@ -12,7 +12,6 @@ for (const folders of [true, false]) {
     sidebar.insertAdjacentHTML("afterbegin", '<div><a aria-label="T3 Code home">T3</a></div>');
     const before = sidebar.outerHTML;
     const { app, storage } = createApp(dom, undefined, {
-      nativeSidebar: true,
       remote: createFakeRemote(SAMPLE_CONFIG),
     });
     const old = { version: 3, sidebar: { profiles: true, bots: true, titleFirst: true, compactHeader: true } };
@@ -38,9 +37,12 @@ for (const folders of [true, false]) {
   });
 }
 
-test("native status, time, opacity and Settle controls keep T3's styles", async () => {
+test("the compact layout is an optional preset, separate from the extension's CSS", async () => {
   const css = await readFile(new URL("../src/styles/content.css", import.meta.url), "utf8");
-  for (const selector of css.split("\n").filter((line) => line.includes("[data-sidebar-row]"))) {
-    assert.match(selector, /\[data-t3plus-/, selector);
-  }
+  assert.doesNotMatch(css, /data-sidebar-row|data-thread-item|sidebar-row-(outline|folder|card)/);
+  const preset = JSON.parse(await readFile(new URL("../presets/compact-sidebar.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(preset), ["sidebarRowLayout"]);
+  assert.deepEqual(preset.sidebarRowLayout.top, ["title:truncate", "time"]);
+  assert.deepEqual(preset.sidebarRowLayout.middle, []);
+  assert.deepEqual(preset.sidebarRowLayout.bottom, ["projectIcon", "projectName", "spacer", "agents"]);
 });

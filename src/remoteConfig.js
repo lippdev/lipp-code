@@ -1,11 +1,9 @@
-import { BOT_MARKER_PATTERN, CONFIG_LIMITS, DEFAULT_BOT_MARKER, STORAGE_KEYS, normalizeAccent } from "./config.js";
+import { CONFIG_LIMITS, STORAGE_KEYS, normalizeAccent } from "./config.js";
 import { CONFIG_ENDPOINT } from "./hosts.js";
 import { subscribeKey } from "./storage.js";
 import { THREAD_KEY } from "./threadKey.js";
 
-// Server-owned t3plus.json: profile definitions, project/thread memberships and
-// the bot title marker. dither-code only READS this file. It is written by whoever owns
-// the file share (see docs/setup.md "Profiles (t3plus.json)").
+// Legacy profile files are still readable. Titles have no special meaning.
 
 /**
  * Sources, in the order the provider tries them, and how the UI names each:
@@ -26,7 +24,7 @@ const PROFILE_ID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
 /** Config with no profiles: what dither-code shows when no source is usable. */
 export function emptyConfig() {
-  return { version: 1, botMarker: DEFAULT_BOT_MARKER, profiles: [] };
+  return { version: 1, profiles: [] };
 }
 
 const uniqueStrings = (list, max, test = () => true) => {
@@ -54,11 +52,6 @@ export function normalizeT3PlusConfig(raw) {
     return { config, errors: ["t3plus.json must be a JSON object."] };
   }
   if (raw.version !== 1) errors.push(`Unsupported "version" ${JSON.stringify(raw.version)}; expected 1. Reading it as version 1.`);
-
-  if (raw.botMarker !== undefined) {
-    if (typeof raw.botMarker === "string" && BOT_MARKER_PATTERN.test(raw.botMarker)) config.botMarker = raw.botMarker;
-    else errors.push(`Ignored "botMarker": it must be one [[...]] token without spaces.`);
-  }
 
   const profiles = Array.isArray(raw.profiles) ? raw.profiles : [];
   if (!Array.isArray(raw.profiles)) errors.push(`"profiles" must be an array.`);

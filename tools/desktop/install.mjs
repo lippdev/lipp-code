@@ -1,5 +1,5 @@
-// Installs dither-code in T3's desktop app (docs/desktop.md). setup.mjs runs it as part of
-// `npx dither-code`; build.mjs bundles both, with dither-code's own files, into the release's install.mjs.
+// Installs Lipp Code in T3's desktop app (docs/desktop.md). setup.mjs runs it as part of
+// `node install.mjs`; build.mjs bundles both, with Lipp Code's own files, into the release's install.mjs.
 //
 //   (nothing)   install, or update what is there
 //   check       say what a run would do; writes nothing
@@ -16,10 +16,10 @@ const QUIT_WAIT_MS = 10 * 60 * 1000;
 const RELOAD_NOTICE_MS = 5000;
 
 const WARNING = `
-WARNING: this gives dither-code the full access T3 Code has.
+WARNING: this gives Lipp Code the full access T3 Code has.
 It can read your conversations, reach your connected computers and run commands
-on them. That includes later changes to dither-code, which T3 Code will not ask about.
-dither-code is unofficial and not made by the T3 Code team. Use it at your own risk.`;
+on them. That includes later changes to Lipp Code, which T3 Code will not ask about.
+Lipp Code is unofficial and not made by the T3 Code team. Use it at your own risk.`;
 
 /** One line from the person at the terminal; "" when they close it. */
 async function askTerminal(question) {
@@ -52,7 +52,7 @@ connected computers and run commands, also after later changes.`;
 const UNDO = `
 To undo: in T3 Code, View > Restore Bundled Frontend. To remove everything, run the
 same command with the word remove after it.
-Run the command again after each T3 Code or dither-code update.`;
+Run the command again after each T3 Code or Lipp Code update.`;
 
 /** Returns the exit code: 0 fine, 1 refused, 2 `check` found something to do. */
 export async function install(args, {
@@ -117,9 +117,9 @@ export async function install(args, {
   }
 
   try {
-    if (Number(nodeVersion.split(".")[0]) < 20) refuse(`dither-code needs Node 20 or newer. This is Node ${nodeVersion}. Get a newer one from https://nodejs.org.`);
+    if (Number(nodeVersion.split(".")[0]) < 20) refuse(`Lipp Code needs Node 20 or newer. This is Node ${nodeVersion}. Get a newer one from https://nodejs.org.`);
     const options = parseWords(args);
-    if (platform !== "darwin" && platform !== "win32") refuse("dither-code supports the T3 Code desktop app on macOS and Windows.");
+    if (platform !== "darwin" && platform !== "win32") refuse("Lipp Code supports the T3 Code desktop app on macOS and Windows.");
     if (isRoot) refuse("Run this without sudo, as the person who uses T3 Code.");
     const data = dataFolder({ platform, home, env });
     const settings = settingsFile({ home, env });
@@ -147,7 +147,7 @@ export async function install(args, {
           log(`T3 Code reloads its window in ${RELOAD_NOTICE_MS / 1000} seconds. Save unsent text first (Ctrl+C stops).`);
           await wait(RELOAD_NOTICE_MS);
         }
-        await during(`dither-code for ${app.name}`, stampApp(app, { ...quiet, check: false, log }));
+        await during(`Lipp Code for ${app.name}`, stampApp(app, { ...quiet, check: false, log }));
         ready.push({ app, folder: await real(folder) });
       } catch (error) {
         if (!(error instanceof StampError)) throw error;
@@ -157,7 +157,7 @@ export async function install(args, {
     }
     const chosen = ready.find(({ folder }) => inUse(folder));
     if (options.check) {
-      log(chosen ? `T3 Code uses ${chosen.folder}.` : "T3 Code does not use a dither-code copy yet.");
+      log(chosen ? `T3 Code uses ${chosen.folder}.` : "T3 Code does not use a Lipp Code copy yet.");
       return failed ? 1 : stale || !chosen ? 2 : 0;
     }
     if (!ready.length) return 1;
@@ -183,7 +183,7 @@ export async function install(args, {
     const entry = ready.find((candidate) => candidate.app === picked);
     const { app, folder } = entry;
     log(WARNING);
-    if ((await ask(`\nUse dither-code in ${app.name}? Type yes to continue: `)).trim().toLowerCase() !== "yes") {
+    if ((await ask(`\nUse Lipp Code in ${app.name}? Type yes to continue: `)).trim().toLowerCase() !== "yes") {
       byHand("Nothing was changed in T3 Code.", [entry]);
       return 0;
     }
@@ -200,14 +200,14 @@ export async function install(args, {
     const now = await readChoice(settings.file, data);
     if (now.kind !== "none" && now.kind !== "ours") { byHand("T3 Code's settings changed meanwhile, so they were left alone.", [entry]); return 1; }
     const backup = await saveChoice(now, folder);
-    log(`\nDone. ${app.name} will use dither-code. Its settings before this: ${backup}`);
+    log(`\nDone. ${app.name} will use Lipp Code. Its settings before this: ${backup}`);
     await reopen(app);
-    log("dither-code has its own page in T3 Code's Settings.");
+    log("Lipp Code has its own page in T3 Code's Settings.");
     log(UNDO);
     return failed ? 1 : 0;
   } catch (error) {
     // Never a stack trace: run from the one-line command, it would print this whole file.
-    log(error instanceof StampError ? error.message : `dither-code stopped: ${error?.message ?? error}`);
+    log(error instanceof StampError ? error.message : `Lipp Code stopped: ${error?.message ?? error}`);
     return 1;
   }
 }
