@@ -2,6 +2,10 @@
 
 Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
 
+## 0.39.1 (2026-12-31)
+
+- Captain portraits scale from 32 to 42 px wide, even when there is only one captain. Smaller status dots and tighter spacing leave more room for conversations. Labels, thread counts and hover gestures stay the same.
+
 ## 0.39.0 (2026-12-31)
 
 - All 24 captain portraits now use a finer 56 × 52 grid with highlights, shadows and independently moving parts. Hover over a captain to play one short gesture. Moving away stops it, and returning plays it again.

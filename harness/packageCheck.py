@@ -161,6 +161,7 @@ with sync_playwright() as p:
     eyes = art.locator('.lipp-c-eyes')
     page.mouse.move(0, 0)
     expect(art.locator('svg')).to_have_attribute('viewBox', '0 0 56 52')
+    assert 32 <= art.bounding_box()['width'] <= 42
     expect(eyes).to_have_css('animation-name', 'none')
     assert art.evaluate('el => el.getAnimations({subtree: true}).length') == 0
     art.hover()

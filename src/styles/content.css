@@ -101,7 +101,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 5px;
-  row-gap: 10px;
+  row-gap: 8px;
   align-items: start;
 }
 .lipp-s-tile { position: relative; min-width: 0; }
@@ -119,11 +119,10 @@
   inset-inline-end: auto;
   inset-inline-start: calc(50% + 11px);
 }
-.lipp-s-tile:only-child .lipp-s-art { width: 56px; }
 .lipp-s-grid .lipp-s-open {
   width: 100%;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   padding: 13px 1px 6px;
   border-radius: 11px;
 }
@@ -133,7 +132,7 @@
 .lipp-s-art {
   position: relative;
   display: flex;
-  width: clamp(38px, 20cqi, 56px);
+  width: clamp(32px, 16cqi, 42px);
   aspect-ratio: 14 / 13;
 }
 .lipp-s-art .lipp-c-face { width: 100%; height: 100%; }
@@ -199,8 +198,8 @@
   position: absolute;
   right: -3px;
   bottom: -3px;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 100%;
   background: #4089f5;
   box-shadow: 0 0 0 2px var(--lc-bg);
@@ -208,10 +207,10 @@
 .lipp-s-tile:is([data-status="waiting"], [data-status="attention"]) .lipp-s-art::after { background: #f9a31b; }
 .lipp-s-tile[data-status="failed"] .lipp-s-art::after { background: #f25d63; }
 .lipp-s-tile[data-status="working"] .lipp-s-art::after {
-  width: 20px;
-  height: 12px;
+  width: 18px;
+  height: 10px;
   border-radius: 9px;
-  background: radial-gradient(circle, #cffff1 1px, transparent 1.4px) center / 6px 12px repeat-x #087d60;
+  background: radial-gradient(circle, #cffff1 1px, transparent 1.4px) center / 6px 100% repeat-x #087d60;
 }
 .lipp-s-name {
   max-width: 100%;
