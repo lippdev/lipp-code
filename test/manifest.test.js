@@ -85,12 +85,20 @@ test("background vs glass: the image and gradient are a backdrop layer; the comp
   assert.match(css, /@media \(prefers-reduced-transparency: reduce\)/);
 });
 
-test("content.css only animates task widgets and keeps motion and color fallbacks", () => {
+test("content.css limits animation to task widgets and decorative captain paths", () => {
   const keyframes = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
   assert.ok(keyframes.length > 0);
-  assert.ok(keyframes.every((name) => name.startsWith("t3plus-task-")), keyframes.join(" | "));
+  const portraits = ["lipp-c-flow", "lipp-c-wave", "lipp-c-gesture", "lipp-c-blink"];
+  assert.deepEqual(keyframes.filter((name) => !name.startsWith("t3plus-task-")), portraits);
+  const loops = blocksFor(".lipp-s-art ").filter(({ body }) => body.includes("animation:"));
+  assert.equal(loops.length, portraits.length);
+  for (const { sel, body } of loops) {
+    assert.match(sel, /^\.lipp-s-art \.lipp-c-(flow|wave|gesture|eyes)$/);
+    assert.match(body, /animation: lipp-c-(flow|wave|gesture|blink) \d+ms step-end infinite;/);
+  }
   const animations = [...css.matchAll(/animation\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
-  assert.ok(animations.every((a) => a === "none" || a === "none !important" || /^t3plus-task-[\w-]+( [\d.]+ms| [\w-]+(\([^)]*\))?)*$/.test(a)), animations.join(" | "));
+  assert.equal(animations.filter((a) => a.startsWith("lipp-c-")).length, loops.length);
+  assert.ok(animations.every((a) => a === "none" || a === "none !important" || a.startsWith("lipp-c-") || /^t3plus-task-[\w-]+( [\d.]+ms| [\w-]+(\([^)]*\))?)*$/.test(a)), animations.join(" | "));
   assert.ok(!/infinite/.test(animations.filter((a) => a.startsWith("t3plus-task-")).join(" ")), "task motion never loops");
   const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce) {\n  .t3plus-tasks-filter-pill"));
   assert.match(reduced, /\.t3plus-tasks-list > li, [^{]*\.t3plus-tasks-toast[^{]*\{ animation: none !important; \}/);

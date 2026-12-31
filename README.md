@@ -18,6 +18,8 @@ Use the grid or list button beside Search to switch views. Lipp Code opens **Cap
 
 In **Capitães**, **Entrada** lists loaded open chats, **Em atividade** shows ongoing work and pending decisions, and **Agenda** opens T3's scheduled tasks. Search temporarily hides the grid.
 
+All 24 grid portraits blink and have their own pixel animations. These gestures are decorative. The status dot still shows the group's activity. Use the sliders beside **Capitães** and uncheck **Animar capitães** to keep the portraits still on this device. The grid respects reduced motion in your system settings. Small portraits in **Original** stay still.
+
 | Action | Result |
 | --- | --- |
 | Click **+** beside **Capitães** | Choose the main chat of a group without a captain |

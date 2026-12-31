@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createDom, createFakeChromeStorage, settle } from "./helpers.js";
 import { createCaptainStore, COLORS, FACES } from "../src/captainModel.js";
 import { SPRITES } from "../src/captainSprites.js";
+import { POSES } from "../src/captainPoses.js";
 import { createCaptains } from "../src/captains.js";
 import { STORAGE_KEYS } from "../src/config.js";
 import { EXPORTED_KEYS } from "../src/backup.js";
@@ -176,4 +177,57 @@ test("all 24 bundled sprites have 14 by 13 pixels and eyes", () => {
     assert.ok(rows.every((r) => /^[.o#]{14}$/.test(r)));
     assert.ok(rows.join("").includes("o"));
   }
+});
+
+test("every captain has four aligned frames that leave the blink layer in place", () => {
+  assert.equal(POSES.length, SPRITES.length);
+  POSES.forEach(({ y, frames, rhythm }, i) => {
+    assert.ok(["flow", "wave", "gesture"].includes(rhythm));
+    assert.equal(frames.length, 3);
+    const base = SPRITES[i].slice(y, y + frames[0].length);
+    const eyes = (row) => row.replaceAll("#", ".");
+    assert.ok(new Set([base, ...frames].map((frame) => frame.join(""))).size >= 3, FACES[i]);
+    for (const frame of frames) {
+      assert.equal(frame.length, base.length, FACES[i]);
+      assert.ok(frame.every((row) => /^[.o#]{14}$/.test(row)), FACES[i]);
+      assert.deepEqual(frame.map(eyes), base.map(eyes), FACES[i]);
+    }
+  });
+});
+
+test("the shelf staggers gestures, preserves the running SVG on sync and remembers static mode", async (t) => {
+  const { doc, get, store, ctrl, create, press } = await fixture(t, [
+    { ...studio, face: 0 }, { ...brand, face: 6 },
+  ]);
+  const before = await store.load();
+  const [octopus, coffee] = doc.querySelectorAll(".lipp-s-art");
+  assert.ok(octopus.querySelector(".lipp-c-wave"));
+  assert.ok(coffee.querySelector(".lipp-c-flow"));
+  assert.notEqual(octopus.style.getPropertyValue("--lipp-phase"), coffee.style.getPropertyValue("--lipp-phase"));
+  const eyes = coffee.querySelector(".lipp-c-eyes");
+  assert.ok(eyes);
+  get('[data-sidebar-row="env1:brand"]').setAttribute("aria-busy", "true");
+  ctrl.sync();
+  assert.equal(coffee.querySelector(".lipp-c-eyes"), eyes);
+  await press("Gerenciar capitães");
+  const check = get('.lipp-c-motion input');
+  assert.equal(check.checked, true);
+  check.click();
+  await settle();
+  assert.equal(await store.motion.load(), false);
+  assert.equal(get(".lipp-c-eyes,.lipp-c-wave,.lipp-c-flow"), null);
+  assert.equal(doc.querySelectorAll(".lipp-s-art svg").length, 2);
+  ctrl.stop();
+  const next = create();
+  await next.start();
+  try {
+    assert.equal(get(".lipp-c-eyes"), null);
+    await store.motion.save(true);
+    await settle();
+    assert.equal(doc.querySelectorAll(".lipp-s-art .lipp-c-eyes").length, 2);
+    await press("Usar visão original");
+    assert.equal(get(".lipp-c-eyes"), null);
+    assert.deepEqual(await store.load(), before);
+    assert.equal(EXPORTED_KEYS.includes(STORAGE_KEYS.captainMotion), false);
+  } finally { next.stop(); }
 });

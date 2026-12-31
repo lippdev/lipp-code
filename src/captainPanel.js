@@ -2,6 +2,7 @@ import { createBuilder, icon } from "./dom.js";
 import { T3_SELECTORS as T } from "./config.js";
 import { FACES, COLORS } from "./captainModel.js";
 import { SPRITES } from "./captainSprites.js";
+import { POSES } from "./captainPoses.js";
 import { COMMANDS, FREQUENCIES, captainBrief } from "./captainBrief.js";
 
 export const states = {
@@ -17,7 +18,7 @@ const masks = [
   "M1 1h2v2h2v2h6V3h2V1h2v11h-2v2h-3v1H6v-1H3v-2H1z",
 ];
 
-function pixels(rows, ink) {
+function pixels(rows, ink, offsetY = 0) {
   let path = "";
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
@@ -25,14 +26,35 @@ function pixels(rows, ink) {
       const start = x;
       while (row[x + 1] === ink) x++;
       const width = x + 1 - start;
-      path += "M" + start + " " + y + "h" + width + "v1h-" + width + "z";
+      path += "M" + start + " " + (y + offsetY) + "h" + width + "v1h-" + width + "z";
     }
   });
   return path;
 }
+// Keep color beneath the white eyes when they close. Only the grid needs
+// the strip of four poses, clipped to one frame by the SVG viewport.
+const solid = (rows) => rows.map((row) => row.replaceAll("o", "#"));
 const art = SPRITES.map((rows) => [[pixels(rows, "#"), "currentColor"], [pixels(rows, "o"), "#fff"]]);
+const animated = new Map();
+function motionLayers(index) {
+  if (animated.has(index)) return animated.get(index);
+  const { y, frames, rhythm } = POSES[index];
+  const body = solid(SPRITES[index]);
+  const strip = frames[0].map((_, i) => {
+    const start = body[y + i];
+    body[y + i] = "";
+    return start + frames.map((frame) => frame[i]).join("");
+  });
+  const layers = [
+    [pixels(body, "#"), "currentColor"],
+    [pixels(solid(strip), "#", y), "currentColor", "lipp-c-" + rhythm],
+    [pixels(SPRITES[index], "o"), "#fff", "lipp-c-eyes"],
+  ];
+  animated.set(index, layers);
+  return layers;
+}
 
-export function captainPortrait(doc, captain, status = "idle", original = false) {
+export function captainPortrait(doc, captain, { status = "idle", original = false, animate = false } = {}) {
   const face = doc.createElement("span");
   face.className = "lipp-c-face";
   face.dataset.color = captain.color;
@@ -46,18 +68,19 @@ export function captainPortrait(doc, captain, status = "idle", original = false)
   const layers = classic ? [
     [masks[captain.face], "currentColor"], ["M3 7h10v5H3z", "#101724"],
     ["M5 8h2v3H5zm4 0h2v3H9z", "#f9ffff"],
-  ] : art[captain.face];
-  for (const [d, fill] of layers) {
+  ] : animate ? motionLayers(captain.face) : art[captain.face];
+  for (const [d, fill, className] of layers) {
     const path = doc.createElementNS(ns, "path");
     path.setAttribute("d", d);
     path.setAttribute("fill", fill);
+    if (className) path.setAttribute("class", className);
     svg.append(path);
   }
   face.append(svg);
   return face;
 }
 
-export function createCaptainPanel({ doc, win, snapshot, update, go, toggle, assign, getView, changeView }) {
+export function createCaptainPanel({ doc, win, snapshot, update, go, toggle, assign, getView, changeView, motion }) {
   const h = createBuilder(doc);
   const text = (tag, value, cls) => h(tag, { class: cls, text: value });
   const hint = (value) => text("p", value, "lipp-c-hint");
@@ -199,6 +222,21 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle, ass
         views.append(btn);
       }
       box.append(views);
+      const animate = h("input", { type: "checkbox" });
+      animate.checked = motion.enabled();
+      animate.onchange = async () => {
+        animate.disabled = true;
+        try { await motion.set(animate.checked); }
+        catch { error("Não foi possível salvar a preferência de animação."); }
+        finally {
+          animate.checked = motion.enabled();
+          animate.disabled = false;
+        }
+      };
+      box.append(h("label", { class: "lipp-c-motion" }, [animate, "Animar capitães"]));
+      if (win.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        box.append(hint("As animações estão pausadas pela preferência de movimento reduzido do sistema."));
+      }
       box.append(hint("Clique com o botão direito em um chat dentro de um grupo e escolha “Definir como capitão”. Shift + botão direito abre o menu do T3."));
       for (const c of state.captains) {
         const row = button(captainPortrait(doc, c), () => open(c.id), "lipp-c-row");

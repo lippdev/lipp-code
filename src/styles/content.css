@@ -19,7 +19,7 @@
  * conversation and composer. The composer card itself is translucent glass on
  * top of it. Visual layers are pseudo-elements with pointer-events: none, so
  * nothing intercepts clicks, moves the caret, or restyles the editor, chips,
- * attachments, or buttons. Nothing animates.
+ * attachments, or buttons. The backdrop stays still.
  */
 
 /* Captain view. Only mounted in the conversation sidebar. */
@@ -137,6 +137,43 @@
   aspect-ratio: 14 / 13;
 }
 .lipp-s-art .lipp-c-face { width: 100%; height: 100%; }
+.lipp-s-art svg { overflow: hidden; }
+/* Jump by a whole frame in the 14-unit SVG grid. Only decorative paths
+   move. The portrait box, status dot and controls all stay in place. */
+@media (prefers-reduced-motion: no-preference) {
+  .lipp-s-art .lipp-c-flow { animation: lipp-c-flow 1200ms step-end infinite; }
+  .lipp-s-art .lipp-c-wave { animation: lipp-c-wave 2800ms step-end infinite; }
+  .lipp-s-art .lipp-c-gesture { animation: lipp-c-gesture 4800ms step-end infinite; }
+  .lipp-s-art .lipp-c-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lipp-c-blink 8000ms step-end infinite;
+  }
+  .lipp-s-art svg path[class] { animation-delay: var(--lipp-phase, 0ms); }
+}
+@keyframes lipp-c-flow {
+  25% { transform: translateX(-14px); }
+  50% { transform: translateX(-28px); }
+  75% { transform: translateX(-42px); }
+}
+@keyframes lipp-c-wave {
+  20% { transform: translateX(-14px); }
+  36% { transform: translateX(-28px); }
+  52% { transform: translateX(-42px); }
+  68% { transform: none; }
+}
+@keyframes lipp-c-gesture {
+  30% { transform: translateX(-14px); }
+  34% { transform: translateX(-28px); }
+  40% { transform: translateX(-42px); }
+  44% { transform: none; }
+}
+@keyframes lipp-c-blink {
+  18%, 76% { transform: scaleY(.5); }
+  18.5%, 76.5% { transform: scaleY(.22); opacity: .6; }
+  19.5%, 77.5% { transform: scaleY(.5); opacity: 1; }
+  20%, 78% { transform: none; }
+}
 .lipp-s-tile:is([data-status="working"], [data-status="waiting"], [data-status="attention"]) .lipp-c-face,
 .lipp-s-open[aria-current] .lipp-c-face {
   filter: drop-shadow(0 1px 9px color-mix(in srgb, var(--face) 35%, transparent));
@@ -339,6 +376,8 @@
 .lipp-c-panel button[aria-pressed="true"] { background: var(--popover, var(--background, Canvas)); color: inherit; box-shadow: 0 1px 4px #0002, inset 0 0 0 1px var(--lc-line); }
 .lipp-c-body > div > small { display: block; margin: 15px 0 3px; font-weight: 500; }
 .lipp-c-panel .lipp-c-row { width: 100%; }
+.lipp-c-motion { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.lipp-c-panel .lipp-c-motion input[type="checkbox"] { width: 15px; height: 15px; margin: 0; cursor: pointer; }
 .lipp-c-row span:not(.lipp-c-face) { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; flex: 1; }
 .lipp-c-panel .lipp-c-row .lipp-c-state { font-size: 11px; flex: none; }
 .lipp-c-panel .lipp-c-row .lipp-c-working { color: var(--info-foreground, #558de9); }
@@ -361,7 +400,7 @@
   .lipp-c-panel .lipp-c-options, .lipp-c-panel .lipp-c-options:last-child { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 .lipp-c-panel .lipp-c-field { display: block; margin: 11px 0 0; font-weight: 500; }
-.lipp-c-panel :is(select, input, textarea) {
+.lipp-c-panel :is(select, input:where(:not([type="checkbox"])), textarea) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

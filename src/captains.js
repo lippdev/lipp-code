@@ -13,7 +13,9 @@ export function createCaptains({ doc, win, store, demo }) {
   let active = false;
   let unsubscribe;
   let unsubscribeView;
+  let unsubscribeMotion;
   let view = null;
+  let animate = true;
   let menu;
   let replay;
   let saving = false;
@@ -87,7 +89,14 @@ export function createCaptains({ doc, win, store, demo }) {
     if (!group?.members.has(key)) throw new Error("Este chat saiu do grupo.");
     await update(id, assignment(id, key, group));
   }
-  const panel = createCaptainPanel({ doc, win, snapshot, update, go, toggle, assign, getView, changeView });
+  const motion = {
+    enabled: () => animate,
+    async set(value) {
+      animate = await store.motion.save(value);
+      sync();
+    },
+  };
+  const panel = createCaptainPanel({ doc, win, snapshot, update, go, toggle, assign, getView, changeView, motion });
   const shelf = createCaptainShelf({ doc, win, snapshot, go, panel, changeView });
 
   function clear() {
@@ -113,7 +122,7 @@ export function createCaptains({ doc, win, store, demo }) {
     const state = snapshot(getView() === "captains");
     const marked = new Set();
     const current = threadKeyFromPath(routePath(win));
-    const grid = shelf.sync(getView(), state, current);
+    const grid = shelf.sync(getView(), state, current, animate);
     for (const captain of state.captains) {
       const group = state.groups.get(captain.id);
       if (!group || captain.moved) continue;
@@ -128,7 +137,7 @@ export function createCaptains({ doc, win, store, demo }) {
           continue;
         }
         if (old?.dataset.lippPortrait === signature) continue;
-        const face = captainPortrait(doc, captain, status, true);
+        const face = captainPortrait(doc, captain, { status, original: true });
         face.dataset.lippPortrait = signature;
         face.title = [states[status], "Abrir capitão", "Botão direito para gerenciar"].filter(Boolean).join(" · ");
         old?.remove();
@@ -250,9 +259,12 @@ export function createCaptains({ doc, win, store, demo }) {
     async start() {
       active = true;
       clear();
-      [saved, view] = await Promise.all([store.load().catch(() => []), store.view.load().catch(() => null)]);
+      [saved, view, animate] = await Promise.all([
+        store.load().catch(() => []), store.view.load().catch(() => null), store.motion.load().catch(() => true),
+      ]);
       unsubscribe = store.subscribe((list) => { saved = list; sync(); });
       unsubscribeView = store.view.subscribe((next) => { view = next; sync(); });
+      unsubscribeMotion = store.motion.subscribe((next) => { animate = next; sync(); });
       doc.addEventListener("contextmenu", context, capture);
       doc.addEventListener("click", click, capture);
       doc.addEventListener("pointerdown", (e) => { if (!menu?.contains(e.target)) dismiss(); }, capture);
@@ -274,6 +286,7 @@ export function createCaptains({ doc, win, store, demo }) {
       active = false;
       unsubscribe?.();
       unsubscribeView?.();
+      unsubscribeMotion?.();
       controller.abort();
       dismiss();
       panel.close();

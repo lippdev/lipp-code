@@ -46,6 +46,7 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
   let host = null;
   let input = null;
   let flip = null;
+  let sequence = 0;
 
   function mark(node, attribute, value, seen) {
     seen.add(node);
@@ -82,6 +83,8 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
   function makeTile(id) {
     const title = h("span", { class: "lipp-s-name" });
     const art = h("span", { class: "lipp-s-art" });
+    // Stagger duplicate characters too. Keep the phase stable across status updates.
+    art.style.setProperty("--lipp-phase", -(sequence++ * 730 % 8000) + "ms");
     const primary = h("button", { type: "button", class: "lipp-s-open" }, [art, title]);
     const count = h("span");
     const badge = h("button", { type: "button", class: "lipp-s-badge" }, [count, icon(doc, "chevron-right")]);
@@ -100,7 +103,7 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
     return { node, primary, badge, title, count, art };
   }
 
-  function renderTiles({ captains, groups }, current) {
+  function renderTiles({ captains, groups }, current, animate) {
     const ids = new Set(captains.filter((c) => !c.moved).map((c) => c.id));
     for (const [id, tile] of tiles) if (!ids.has(id)) {
       tile.node.remove();
@@ -134,10 +137,10 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
       syncAttr(tile.badge, "aria-label", actions);
       syncAttr(tile.badge, "title", actions);
       syncAttr(tile.node, "data-status", status);
-      const signature = captain.face + "-" + captain.color;
+      const signature = [captain.face, captain.color, animate].join("-");
       if (tile.signature !== signature) {
         tile.signature = signature;
-        tile.art.replaceChildren(captainPortrait(doc, captain));
+        tile.art.replaceChildren(captainPortrait(doc, captain, { animate }));
       }
     }
   }
@@ -167,7 +170,7 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
     unmark(seen);
   }
 
-  function sync(view, state, current) {
+  function sync(view, state, current, animate) {
     const inner = [...doc.querySelectorAll(T.sidebarInner)].find((el) =>
       el.querySelector(T.sidebarContent) && (el.querySelector(T.sidebarSearch) || el.querySelector(T.sidebarRow)));
     const content = inner?.querySelector(T.sidebarContent);
@@ -211,7 +214,7 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
     }
     setText(total, String(state.inbox.size));
     setText(working, String([...state.inbox.values()].filter(isActive).length));
-    renderTiles(state, current);
+    renderTiles(state, current, animate);
     sections(state, content);
     return true;
   }

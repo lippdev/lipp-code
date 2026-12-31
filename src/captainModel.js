@@ -34,6 +34,7 @@ export const createCaptainStore = (area, changed) => ({
   ...createKeyStore(area, changed, STORAGE_KEYS.captains, normalizeCaptains),
   view: createKeyStore(area, changed, STORAGE_KEYS.captainView, (value) =>
     ["original", "captains"].includes(value) ? value : null),
+  motion: createKeyStore(area, changed, STORAGE_KEYS.captainMotion, (value) => value !== false),
 });
 
 export function outlineId(key) {

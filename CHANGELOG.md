@@ -2,6 +2,11 @@
 
 Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
 
+## 0.37.0 (2026-12-31)
+
+- All 24 captain portraits blink and have individual pixel animations in the grid. The mug steams and the octopus waves its tentacles. Names, status indicators and the Original view stay still.
+- Turn motion off locally in **Gerenciar capitães → Animar capitães**. The grid also respects the system's reduced motion setting.
+
 ## 0.36.1 (2026-12-31)
 
 - Keep conversations in every group on one line in the Captains view, including titles made up of numbers, punctuation or emoji. The Original view and ungrouped chats keep their existing spacing.

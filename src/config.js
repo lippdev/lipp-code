@@ -256,6 +256,7 @@ export const STORAGE_KEYS = Object.freeze({
   codexReadings: "lipp.codexReadings.v1",
   captains: "lipp.captains.v1",
   captainView: "lipp.captainView.v1",
+  captainMotion: "lipp.captainMotion.v1",
   resetSignal: "t3plus.resetSignal.v1",
   /** Assistant group view state: { expanded } (a viewing choice, local). */
   assistantGroup: "t3plus.assistantGroup.v1",
