@@ -204,3 +204,43 @@ test("new projects get their identity from the host, never the submitted project
   assert.equal(d.snapshot().projects[0].id, "mcp:work");
   await assert.rejects(d.register(payload), /já está/);
 });
+
+test("history is cached, scoped to projects, redacted and tolerant of partial failures", async () => {
+  let calls = 0;
+  const adapter = t3Adapter(async args => {
+    calls++;
+    assert.deepEqual(args.slice(0, 3), ["thread", "list", "--project"]);
+    if (args[3] === "two") throw Error("offline");
+    return [{ projectId: args[3], threadId: "old-" + args[3], settled: true, messages: ["private"] },
+      { projectId: "other", threadId: "elsewhere" }];
+  });
+  const d = createMissionDesk({ projects, adapter });
+  const scan = d.history();
+  assert.ok(scan.loading);
+  assert.equal(scan, d.history(true));
+  await tick();
+  assert.equal(scan.loading, false);
+  assert.equal(scan.complete, projects.length);
+  assert.equal(scan.errors, 1);
+  assert.equal(scan.rows.length, 2);
+  assert.ok(scan.rows.every(r => r.settled && !r.messages && r.project));
+  assert.equal(scan, d.history());
+  assert.equal(calls, projects.length);
+  assert.notEqual(scan, d.history(true));
+});
+
+test("first chat message starts one thread through stdin without waiting for the model", async () => {
+  const calls = [];
+  const adapter = t3Adapter(async (args, input) => {
+    calls.push({ args, input });
+    return { threadId: "abc" };
+  });
+  const d = createMissionDesk({ projects, adapter });
+  const data = { projectId: "one", bot: team[0], prompt: "hello", requestId: "nonce" };
+  await assert.rejects(d.chat({ ...data, projectId: "other" }));
+  assert.deepEqual(await Promise.all([d.chat(data), d.chat(data)]), ["abc", "abc"]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].args.slice(0, 4), ["thread", "start", "one", "-"]);
+  assert.ok(!calls[0].args.includes("--wait"));
+  assert.equal(calls[0].input, "hello");
+});

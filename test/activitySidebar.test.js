@@ -8,7 +8,7 @@ import { createDom, createApp, createFakeChromeStorage, settle, sidebarHtml } fr
 test("local calendar boundaries, requests, pinned and settled groups", () => {
   const now = new Date(2026, 10, 1, 0, 2);
   const at = new Date(2026, 9, 31, 23, 56).getTime();
-  const group = (props, mode = "activity") => groupOf({ at, ...props }, mode, now);
+  const group = props => groupOf({ at, ...props }, now);
   assert.equal(group({}), "yesterday");
   assert.equal(group({ at: +now }), "today");
   assert.equal(group({ at: 0 }), "undated");
@@ -16,17 +16,16 @@ test("local calendar boundaries, requests, pinned and settled groups", () => {
   assert.equal(group({ status: "attention", pinned: true }), "attention");
   assert.equal(group({ status: "waiting" }), "attention");
   assert.equal(group({ status: "working" }), "working");
-  assert.equal(group({ status: "working" }, "recent"), "yesterday");
   assert.equal(group({ pinned: true }), "pinned");
-  assert.equal(group({ settled: true }), "done");
+  assert.equal(group({ settled: true }), "saved");
 });
 
-const setup = async (t, storage = createFakeChromeStorage()) => {
+const setup = async (t, storage = createFakeChromeStorage(), teamRequest) => {
   const dom = createDom("/env1/a1", sidebarHtml({ currentKey: "env1:a1" }));
   const doc = dom.window.document;
   const presetStore = createPresetStore(storage.area, storage.onChanged);
   const activityStore = createActivityStore(storage.area, storage.onChanged);
-  const { app } = createApp(dom, storage, { activityStore, presetStore });
+  const { app } = createApp(dom, storage, { activityStore, presetStore, teamRequest });
   const native = doc.querySelector("[data-slot=sidebar-content]");
   const source = doc.querySelector('[data-sidebar-row="env1:a2"]');
   source.setAttribute("aria-label", "Add metrics, Approval, API");
@@ -87,7 +86,7 @@ test("folding, focus, native view and cleanup", async t => {
   assert.equal(doc.querySelector("#lipp-activity-tools"), null);
 });
 
-test("unlinked team member opens their profile and drafts use their original click handler", async t => {
+test("unlinked team member opens a chat and drafts use their original click handler", async t => {
   const storage = createFakeChromeStorage();
   await storage.area.set({ [STORAGE_KEYS.botTeam]: [{ id: "helper", name: "Revisão" }] });
   const { doc, native, flush } = await setup(t, storage);
@@ -102,5 +101,92 @@ test("unlinked team member opens their profile and drafts use their original cli
   doc.querySelector('[data-key="draft:1"]').click();
   assert.ok(opened);
   doc.querySelector('[data-person="helper"]').click();
-  assert.ok(doc.querySelector("#lipp-bots[open]"));
+  assert.ok(doc.querySelector("#lipp-bot-chat[open] textarea"));
+  assert.equal(doc.querySelector("#lipp-bots[open]"), null);
+});
+
+test("Activity merges settled, empty and live threads, filters by project and opens them through Map", async t => {
+  const storage = createFakeChromeStorage();
+  await storage.area.set({ [STORAGE_KEYS.activityView]: { mode: "recent", folded: ["done"] } });
+  const request = async action => {
+    assert.equal(action, "history");
+    return { environmentId: "env1", rows: [
+      { id: "old", title: "Revisão", project: "Storefront", settled: true },
+      { id: "zero", title: "", project: "Storefront" },
+      { id: "a2", title: "Duplicate", project: "API" },
+    ] };
+  };
+  const { doc, flush, presetStore } = await setup(t, storage, request);
+  const get = selector => doc.querySelector("#lipp-activity " + selector);
+  assert.ok(doc.querySelector('[aria-label="Atividade"][aria-pressed="true"]'));
+  assert.equal(doc.querySelector('#lipp-activity-tools [aria-label="Conversas"]'), null);
+  assert.equal(doc.querySelectorAll('[data-key="env1:a2"]').length, 1);
+  assert.match(get('[data-key="env1:zero"]').textContent, /Nova conversa/);
+  assert.match(get('[data-group="saved"]').textContent, /Guardadas1/);
+  assert.ok(get('[data-key="env1:old"]'));
+  get(".la-filters button:nth-child(2)").click();
+  await flush();
+  assert.equal(doc.querySelectorAll(".la-row").length, 1);
+  assert.match(get(".la-row").textContent, /Revisão/);
+  const input = get("input");
+  input.focus();
+  input.value = "revisao";
+  input.dispatchEvent(new doc.defaultView.Event("input"));
+  await flush();
+  assert.equal(doc.activeElement, input);
+  assert.equal(get(".la-row").dataset.key, "env1:old");
+  doc.querySelector('#lipp-activity-tools [aria-label="Mapa"]').click();
+  await flush();
+  assert.equal(doc.querySelectorAll(".la-map .la-saved").length, 1);
+  get(".la-hub").dispatchEvent(new doc.defaultView.MouseEvent("click"));
+  await flush();
+  assert.equal(get(".la-row").dataset.key, "env1:old");
+  get(".la-thread").dispatchEvent(new doc.defaultView.MouseEvent("click"));
+  await flush();
+  assert.equal(doc.location.pathname, "/env1/old");
+  await presetStore.save({ active: "work", presets: [{ id: "work", name: "API", projects: ["github.com/acme/api"] }] });
+  await flush();
+  assert.equal(get(".la-thread"), null);
+});
+
+test("avatar sends only on submit and reuses the linked T3 conversation", async t => {
+  const storage = createFakeChromeStorage();
+  await storage.area.set({ [STORAGE_KEYS.botTeam]: [{ id: "helper", name: "Revisão", instructions: "Leia os testes" }] });
+  const sent = [];
+  const request = async (action, data) => {
+    if (action === "chat") sent.push(data);
+    return { environmentId: "env1", threadId: "created", rows: [], projects: [{ id: "one", title: "API" }] };
+  };
+  const { doc, flush } = await setup(t, storage, request);
+  const avatar = () => doc.querySelector('[data-person="helper"]');
+  avatar().click();
+  await flush();
+  const input = doc.querySelector("#lipp-bot-chat textarea");
+  input.value = "O que mudou?";
+  input.dispatchEvent(new doc.defaultView.Event("input"));
+  assert.equal(sent.length, 0);
+  doc.querySelector('#lipp-bot-chat button[type="submit"]').click();
+  await flush();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].projectId, "one");
+  assert.match(sent[0].prompt, /Leia os testes/);
+  assert.match(sent[0].prompt, /O que mudou/);
+  assert.equal(doc.querySelector("#lipp-bot-chat"), null);
+  assert.equal(doc.location.pathname, "/env1/created");
+  avatar().click();
+  await flush();
+  assert.equal(doc.querySelector("#lipp-bot-chat"), null);
+  assert.equal(sent.length, 1);
+});
+
+test("a sidebar with no open threads can still show local history", async t => {
+  const { doc, native, flush } = await setup(t, createFakeChromeStorage(), async () => ({
+    environmentId: "env1", rows: [{ id: "only", settled: true, title: "Archive", project: "Storefront" }],
+  }));
+  const start = doc.createElement("button");
+  start.setAttribute("aria-label", "New thread");
+  native.closest("[data-slot=sidebar-inner]").prepend(start);
+  native.replaceChildren();
+  await flush();
+  assert.ok(doc.querySelector('[data-key="env1:only"]'));
 });

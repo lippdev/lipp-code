@@ -2,7 +2,7 @@ import { teamEndpoint } from "../hosts.js";
 import { ASSET_BASE } from "./paths.js";
 
 export async function teamRequest(action, payload = {}) {
-  const options = { credentials: "omit", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6000) };
+  const options = { credentials: "omit", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(action === "chat" ? 30000 : 6000) };
   let response;
   try {
     const config = await fetch(ASSET_BASE + "lipp-teams.json", options);

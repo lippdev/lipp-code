@@ -7,16 +7,23 @@ The Codex widget follows the selected account. Open **Usage → Limits** to refr
 
 ## Activity sidebar
 
-Use the top row to switch between requests and running work, **Atividade**,
-chronological history and the native **Boring Sidebar** (folder icon). The
-last two buttons open the team directory and create a bot. The active view and
-collapsed groups are saved locally. Select a bot avatar to open its conversation
-or, if it has no linked thread, its profile.
+The top row switches between pending work, **Atividade**, **Mapa** and the
+native **Boring Sidebar** (folder icon). The last two buttons open the team
+directory and create a bot. Your view and collapsed groups are saved locally.
 
-Activity groups use the threads available in T3, including hidden threads exposed
-by collapsed project folders on desktop. Switch to the folder icon for native
-project actions, reordering and loading older conversations. Screenshot mode
-restores the native list automatically.
+**Atividade** brings together open, empty, settled and bot chats plus drafts.
+Search by title, project or bot, or narrow the list with **Guardadas** and **Bots**.
+**Mapa** groups conversations around their projects. Pick a project to zoom in
+or select a chat to open it. Dotted lines connect chats linked to the same bot.
+
+Desktop loads history from registered projects through the local team service.
+Use the refresh icon to reload the catalog. Without the service, only threads
+loaded by T3 are available. Project filters still apply. Screenshot mode restores
+the native list.
+
+Click a bot avatar to open its linked conversation. For a new bot, choose a project
+and send the first message to create and link a T3 thread through the desktop
+service. Enter sends, Shift+Enter adds a line. Use **Bots** to edit the profile.
 
 ## Project filters
 

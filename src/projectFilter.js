@@ -242,6 +242,7 @@ export function createProjectFilter(doc, { store, changed, privateMode }) {
       const selected = selection(current, state, now);
       filterProjects(scan, visibility, current, selected);
       scan.projectIndex = current;
+      scan.selectedProjects = selected;
       const any = [...selected].some(key => current.projects.has(key));
       if (note.hidden !== any) note.hidden = any;
       if (!any) {

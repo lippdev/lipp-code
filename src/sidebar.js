@@ -12,7 +12,9 @@ import { SIDEBAR_ROW_PREFIX, T3_SELECTORS, T3PLUS } from "./config.js";
  */
 export function findSidebarInner(doc) {
   for (const inner of doc.querySelectorAll(T3_SELECTORS.sidebarInner)) {
-    if (inner.querySelector(`${T3_SELECTORS.threadItem}, ${T3_SELECTORS.projectFolderItem}`)) return inner;
+    const { threadItem, projectFolderItem, sidebarDraft, sidebarSettled, newThreadButton, sidebarContent } = T3_SELECTORS;
+    if (inner.querySelector([threadItem, projectFolderItem, sidebarDraft, sidebarSettled].join(", "))) return inner;
+    if (inner.querySelector(newThreadButton) && inner.querySelector(sidebarContent)) return inner;
   }
   return null;
 }

@@ -44,6 +44,7 @@ import { rainTile, themeOf, withTheme } from "./themes.js";
 import { parseHex, uiColors } from "./uiAccent.js";
 import { dataUrlToBlob, prepareImageFile } from "./imageStore.js";
 import { createProfileBar } from "./profileBar.js";
+import { propsOf } from "./componentProps.js";
 import { createActivitySidebar } from "./activitySidebar.js";
 import { createProjectFilter } from "./projectFilter.js";
 import { createBotWorkspace } from "./botWorkspace.js";
@@ -917,7 +918,7 @@ export function createT3Plus(deps) {
     projectFilter?.mount(lastScan ? slot : null);
     const toolsSlot = projectFilter?.element.isConnected ? { parent: slot.parent, before: projectFilter.element } : slot;
     const useActivity = activitySidebar?.sync({
-      slot: toolsSlot, inner: threadSidebar, scan: lastScan, privateMode: demoOn(),
+      slot: toolsSlot, inner: threadSidebar, scan: lastScan, privateMode: demoOn(), profile,
       botsEnabled: state.settings.sidebar.bots,
       team: state.settings.sidebar.bots ? workspace.members() : [],
       bots: state.bots, prefs: displayPrefs(), marker: state.botMarker,
@@ -1227,6 +1228,11 @@ export function createT3Plus(deps) {
   const workspace = createBotWorkspace(doc, {
     store: botStore.team,
     request: deps.teamRequest,
+    currentProject: environmentId => {
+      const current = threadKeyFromPath(routePath(win));
+      const row = lastScan?.threads.find(t => t.key === current || t.current)?.row;
+      return propsOf(row, p => p.thread?.projectId && p.thread.environmentId === environmentId)?.thread.projectId;
+    },
     privateMode: demoOn,
     getLegacy: botsForPanel,
     getThreads: () => {
@@ -1247,7 +1253,8 @@ export function createT3Plus(deps) {
     changed: () => watcher.schedule(),
     open: key => openFromStandIn(() => openThread(key, { navigate: true })),
     bots: create => workspace.open(create),
-    member: id => workspace.showMember(id),
+    member: id => workspace.chat(id),
+    request: deps.teamRequest,
   });
   // Streaming chat text lands inside T3's message list, which holds nothing
   // dither-code decorates or measures: those mutations never schedule a check.

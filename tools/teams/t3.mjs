@@ -18,7 +18,7 @@ export function cli(args, input = "") {
   if (windows && /[%!"\r\n]/.test(launcher)) throw Error("Caminho da CLI incompatível.");
   const argv = windows ? ["/d", "/v:off", "/s", "/c", `""${launcher}" ${args.join(" ")}"`] : args;
   return new Promise((resolve, reject) => {
-    const child = spawn(command, argv, { cwd: here, env: safeEnv(), windowsVerbatimArguments: windows, windowsHide: true, stdio: "pipe" });
+    const child = spawn(command, argv, { cwd: here, env: safeEnv(), windowsVerbatimArguments: windows, windowsHide: true, stdio: "pipe", timeout: args[1] === "list" ? 15000 : 0 });
     let out = "";
     child.stdout.setEncoding("utf8").on("data", (s) => { if (out.length < 8_000_000) out += s; });
     child.stderr.resume();
@@ -54,7 +54,17 @@ export function t3Adapter(run = cli) {
     return thread;
   };
   return {
-    async turn({ projectId, bot, threadId, prompt, worktree, structured }) {
+    async list(projectId) {
+      if (!validId(projectId)) throw Error("Projeto inválido.");
+      const rows = await run(["thread", "list", "--project", projectId, "--json"]);
+      if (!Array.isArray(rows)) throw Error("Histórico indisponível.");
+      return rows.filter(t => t.projectId === projectId && validId(t.threadId)).map(t => ({
+        id: t.threadId, title: t.title, settled: Boolean(t.settled), snoozed: Boolean(t.snoozed),
+        pinned: Boolean(t.pinned), status: t.status, waiting: Boolean(t.waitingForInput),
+        updatedAt: t.updatedAt ?? t.createdAt,
+      }));
+    },
+    async turn({ projectId, bot, threadId, prompt, worktree, structured, wait = true }) {
       if (!validId(projectId)) throw Error("Projeto inválido.");
       const title = bot.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").slice(0, 45);
       const args = threadId ? ["thread", "send", threadId, "-"] : ["thread", "start", projectId, "-", "--title", `Lipp-${title || "Bot"}`];
@@ -65,7 +75,8 @@ export function t3Adapter(run = cli) {
         args.push("--provider", bot.provider, "--model", bot.model);
       }
       if (structured) args.push("--output-schema", "turn.json");
-      const result = await run([...args, "--wait", "--json"], prompt);
+      if (wait) args.push("--wait");
+      const result = await run([...args, "--json"], prompt);
       if (!validId(result.threadId) || (threadId && result.threadId !== threadId)) throw Error("O T3 não confirmou a conversa esperada.");
       return result;
     },

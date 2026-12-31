@@ -44,6 +44,9 @@ export function serveTeams({ desk, environmentId, token, port = 0 }) {
       }
       const { action, payload } = JSON.parse(data);
       switch (action) {
+        case "history": return send(200, { environmentId, ...desk.history(payload?.refresh === true) });
+        case "chat": return send(200, { environmentId, threadId: await desk.chat(payload) });
+        case "projects": return send(200, { environmentId, projects: desk.snapshot().projects });
         case "links": return send(200, { environmentId, sessions: desk.snapshot().sessions });
         case "status":
           if (payload?.ifRevision && payload.ifRevision === desk.revision) return send(200, { unchanged: true });

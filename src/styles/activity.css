@@ -108,3 +108,83 @@
 @container (max-width: 175px) {
   #lipp-activity .la-age { display: none; }
 }
+
+#lipp-activity .la-history { padding-top: 5px; }
+#lipp-activity .la-controls, #lipp-activity .la-filters {
+  display: flex; align-items: center; gap: 4px; margin: 4px 5px 8px;
+}
+#lipp-activity .la-controls {
+  background: var(--la-hover); border: 1px solid var(--la-selected); border-radius: 9px;
+}
+#lipp-activity .la-controls:focus-within { border-color: var(--t3plus-ui, var(--la-dim)); }
+#lipp-activity .la-controls input {
+  flex: 1; min-width: 0; padding: 7px 0 7px 9px; font: inherit; font-size: 12px;
+  color: inherit; background: transparent; border: none; outline: none;
+}
+#lipp-activity .la-controls button { color: var(--la-dim); padding: 7px; margin-right: 2px; }
+#lipp-activity .la-controls button[hidden] { display: none; }
+#lipp-activity .la-controls button:disabled { cursor: wait; opacity: .5; }
+#lipp-activity .la-controls svg { width: 14px; height: 14px; }
+#lipp-activity .la-filters button {
+  flex: auto; padding: 5px 3px; font-size: 11px; white-space: nowrap; color: var(--la-dim); justify-content: center;
+}
+#lipp-activity .la-filters [aria-pressed="true"] { color: var(--la-fg); background: var(--la-selected); }
+#lipp-activity :is(.la-history, .la-caption) small { display: block; color: var(--la-dim); font-size: 11px; font-weight: 400; }
+#lipp-activity .la-history [role="status"]:not(:empty) { margin: 0 10px 6px; }
+#lipp-activity .la-caption { display: grid; flex: 1; min-width: 0; gap: 2px; }
+#lipp-activity .la-caption small { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#lipp-activity .la-caption + .la-age { font-size: 11px; }
+
+#lipp-bot-chat {
+  margin: auto; padding: 0; width: min(460px, 92vw); color: var(--foreground, #ebedf2);
+  background: var(--popover, var(--background, #17181b)); border-radius: 17px;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  box-shadow: 0 16px 64px #0005; font: inherit; font-size: 13px; -webkit-app-region: no-drag;
+}
+#lipp-bot-chat::backdrop { background: #0006; }
+#lipp-bot-chat form { display: grid; gap: 12px; padding: 16px; grid-template-columns: minmax(0, 1fr); }
+#lipp-bot-chat :is(header, footer, button) { display: flex; align-items: center; gap: 8px; }
+#lipp-bot-chat header strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lipp-bot-chat .t3plus-bot-swatch { width: 24px; height: 24px; }
+#lipp-bot-chat :is(textarea, select, button) {
+  background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font: inherit;
+  padding: 7px 10px; border-radius: 9px; border: 1px solid transparent;
+}
+#lipp-bot-chat :focus-visible { outline: 2px solid var(--t3plus-ui, var(--primary, #9db8f7)); }
+#lipp-bot-chat textarea { resize: vertical; min-height: 96px; max-height: 45vh; padding: 12px; line-height: 1.5; }
+#lipp-bot-chat select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+#lipp-bot-chat option { background: var(--popover, #17181b); color: var(--foreground, #ebedf2); }
+#lipp-bot-chat button { cursor: pointer; justify-content: center; }
+#lipp-bot-chat button[type="submit"] { background: var(--primary, #ebedf2); color: var(--primary-foreground, #111); }
+#lipp-bot-chat button:disabled { opacity: .48; cursor: default; }
+#lipp-bot-chat button:enabled:hover { filter: brightness(1.13); }
+#lipp-bot-chat button svg { width: 15px; height: 15px; }
+#lipp-bot-chat p { margin: 0; color: var(--muted-foreground, #999); font-size: 12px; }
+
+#lipp-activity .la-people[hidden] { display: none; }
+#lipp-activity .la-filters { flex-wrap: wrap; }
+#lipp-activity .la-map {
+  --chat: light-dark(#3477b4, #91c4fa);
+  --bot: light-dark(#8f40ce, #d296ff);
+  width: 100%; display: block; margin: 4px auto; max-width: 400px;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--chat) 7%, transparent), transparent 72%);
+}
+#lipp-activity .la-edges { stroke: currentColor; stroke-width: 1; stroke-opacity: .24; pointer-events: none; }
+#lipp-activity .la-shared { stroke: var(--bot); stroke-opacity: .68; stroke-dasharray: 3 3; }
+#lipp-activity .la-map circle { cursor: pointer; stroke: transparent; stroke-width: 3; }
+#lipp-activity .la-map .la-hub {
+  fill: light-dark(hsl(var(--la-hue) 64% 38%), hsl(var(--la-hue) 78% 70%));
+  stroke: color-mix(in srgb, currentColor 14%, transparent); stroke-width: 5;
+}
+#lipp-activity .la-thread { fill: var(--chat); }
+#lipp-activity .la-thread.la-saved { fill: var(--la-dim); }
+#lipp-activity .la-thread.la-bot { fill: var(--bot); }
+#lipp-activity .la-map :is(circle:hover, .la-current) { stroke: currentColor; stroke-width: 2; }
+#lipp-activity :is(.la-map-guide,.la-map-caption,.la-legend) {
+  font-size: 11px; color: var(--la-dim); text-align: center; margin: 8px 0;
+}
+#lipp-activity .la-map-caption { color: var(--la-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+#lipp-activity .la-legend { display: flex; justify-content: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--la-selected); }
+#lipp-activity .la-legend span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin: 0 4px 1px 0; background: currentColor; }
+#lipp-activity .la-legend span:first-child::before { background: light-dark(#3477b4, #91c4fa); }
+#lipp-activity .la-legend span:last-child::before { background: light-dark(#8f40ce, #d296ff); }

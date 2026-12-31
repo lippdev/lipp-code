@@ -3,12 +3,13 @@ import { botEditor, face } from "./botEditor.js";
 import { briefing, CHIEF, putMember, removeMember, routineLabel } from "./botTeam.js";
 import { createBuilder, icon, setText, uniqueId } from "./dom.js";
 import { parseRowStatus } from "./bots.js";
+import { createBotChat } from "./botChat.js";
 import { createMissionPanel } from "./missionPanel.js";
 
 const statusLabels = { working: "Trabalhando", waiting: "Aguardando", attention: "Precisa de você", failed: "Falha", done: "Concluída", idle: "Disponível" };
 
 /** The directory only writes local profiles. T3 owns chats, model selection and schedules. */
-export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThread, changed, privateMode, request }) {
+export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThread, changed, privateMode, request, currentProject = () => null }) {
   const win = doc.defaultView;
   const h = createBuilder(doc);
   const button = (label, action, cls = "") => {
@@ -80,6 +81,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
   let snapshot;
   let unsubscribe;
   const collapsed = new Set();
+  const chat = createBotChat(doc, { request, store, getTeam: () => team, currentProject, openThread, privateMode });
   const byId = (id) => team.find((m) => m.id === id);
   const reports = (id) => team.filter((m) => m.manager === id);
   const notice = (text) => setText(message, text);
@@ -375,10 +377,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
   return {
     open,
     members: () => people,
-    showMember(id) {
-      if (byId(id)) selected = id;
-      open();
-    },
+    chat: chat.open,
     async start() {
       for (const old of doc.querySelectorAll("#lipp-bots-launcher, #lipp-bots")) old.remove();
       accept(await store.load());
@@ -386,6 +385,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
       if (request && !privateMode() && team.some((m) => m.projects.length)) connectedRequest("links").catch(() => {});
     },
     mount(slot) {
+      if (privateMode()) chat.close();
       if (privateMode() || !slot) {
         if (launcher.isConnected) launcher.remove();
         if (privateMode() && dialog.open) dismiss(true);
@@ -395,6 +395,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
     },
     stop() {
       stopped = true;
+      chat.close();
       unsubscribe?.();
       launcher.remove();
       dismiss(true);

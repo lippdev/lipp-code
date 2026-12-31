@@ -97,8 +97,9 @@ export const T3_SELECTORS = Object.freeze({
 
   /** Sidebar panel. Several can exist (left/right); dither-code picks the one with thread rows. */
   sidebarInner: '[data-slot="sidebar-inner"]',
-  /** Scrolling list area inside the sidebar; the profile bar goes right above its root. */
+  sidebarSettled: '[data-sidebar-row="shelf:settled"]',
   sidebarDraft: '[data-testid="sidebar-draft-row"]',
+  /** Scrolling list area inside the sidebar; the profile bar goes right above its root. */
   sidebarContent: '[data-slot="sidebar-content"]',
   /** Sidebar groups: the search row (search, filter, new project, new chat) and the list's own groups. */
   sidebarGroup: '[data-slot="sidebar-group"]',

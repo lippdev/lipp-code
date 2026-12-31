@@ -196,8 +196,47 @@ export function createMissionDesk({ projects, adapter, save = () => {}, saveProj
       void execute(job);
     }
   }
+  // History is read on demand from the public CLI. Share one bounded scan
+  // across windows, retain only metadata in memory and retry failures on refresh.
+  let history;
+  const starts = new Map();
   return {
     enqueue,
+    history(refresh = false) {
+      if (!history || (!history.loading && (refresh || now() - history.at > 300000 || history.total !== projects.length))) {
+        const queue = projects.slice();
+        const scan = history = { loading: true, total: queue.length, complete: 0, errors: 0, rows: [], at: now() };
+        async function worker() {
+          while (queue.length) {
+            const project = queue.shift();
+            try {
+              const rows = await adapter.list(project.id);
+              for (const item of rows) scan.rows.push({ ...item, projectId: project.id, project: project.title });
+            } catch { scan.errors++; }
+            scan.complete++;
+          }
+        }
+        Promise.all([worker(), worker()]).then(() => {
+          scan.at = now();
+          scan.loading = false;
+        });
+      }
+      return history;
+    },
+    async chat({ projectId, requestId, bot, prompt }) {
+      projectOf(projectId);
+      if (!validId(requestId) || !validId(bot?.id) || !clean(bot.name) || !clean(prompt) || prompt.length > 48000) {
+        throw Error("Confira a mensagem e o perfil do bot.");
+      }
+      if (starts.has(requestId)) return starts.get(requestId);
+      const launch = adapter.turn({ projectId, bot, prompt, wait: false }).then(({ threadId }) => {
+        if (!validId(threadId)) throw Error("O T3 não confirmou a conversa.");
+        return threadId;
+      });
+      starts.set(requestId, launch);
+      if (starts.size > 128) starts.delete(starts.keys().next().value);
+      return launch;
+    },
     async register({ threadId, title }) {
       if (!clean(title, 120)) throw Error("Informe o nome do projeto.");
       const { projectId: id } = await adapter.inspect(threadId);

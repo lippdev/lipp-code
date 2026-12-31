@@ -79,12 +79,14 @@ export function projectIndex(scan) {
       || props?.project?.projectKey || aliases.get(fold(label)) || label;
     rows.set(item, key);
     details.set(item, thread);
+    if (key && thread?.projectId && thread.environmentId) physical.set(ref(thread.environmentId, thread.projectId), key);
     if (props?.isPinned || props?.section === "pinned") pinned.add(item);
     if (!key) continue;
     const at = activity(thread) || timestamp(item.row.querySelector("time[datetime]")?.getAttribute("datetime"));
     add(key, label || key, at);
   }
-  return { projects, rows, details, collapsed, pinned };
+  const resolve = (env, id, label) => physical.get(ref(env, id)) || aliases.get(fold(label)) || label;
+  return { projects, rows, details, collapsed, pinned, resolve };
 }
 
 export function selection(index, state, now) {
