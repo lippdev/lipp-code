@@ -97,6 +97,9 @@ export const T3_SELECTORS = Object.freeze({
   sidebarInner: '[data-slot="sidebar-inner"]',
   /** Scrolling list area inside the sidebar; the profile bar goes right above its root. */
   sidebarContent: '[data-slot="sidebar-content"]',
+  sidebarSearch: 'input[type="search"][role="combobox"]',
+  sidebarSection: 'button[data-sidebar-row^="shelf:"]',
+  sidebarOutline: '[data-testid="sidebar-row-outline"]',
   /** Sidebar groups: the search row (search, filter, new project, new chat) and the list's own groups. */
   sidebarGroup: '[data-slot="sidebar-group"]',
   /** The "T3 Code" wordmark link in the sidebar's logo row (apps/web Sidebar header). */
@@ -252,6 +255,7 @@ export const STORAGE_KEYS = Object.freeze({
   pageUsage: "t3plus.pageUsage.v1",
   codexReadings: "lipp.codexReadings.v1",
   captains: "lipp.captains.v1",
+  captainView: "lipp.captainView.v1",
   resetSignal: "t3plus.resetSignal.v1",
   /** Assistant group view state: { expanded } (a viewing choice, local). */
   assistantGroup: "t3plus.assistantGroup.v1",

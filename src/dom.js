@@ -14,6 +14,13 @@ export function createBuilder(doc) {
 
 /** Lucide icons (ISC) used by the details widgets, matching T3's own icons. */
 const ICONS = {
+  "inbox": [["path", { d: "M4 13 8 5h8l5 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5h6l2 3h3l2-3h5" }]],
+  "list-checks": [["path", { d: "m3 6 2 2 4-4m-6 12 2 2 4-4M13 6h8m-8 10h8" }]],
+  "calendar": [["rect", { x: 3, y: 5, width: 18, height: 16, rx: 2 }], ["path", { d: "M7 3v4m10-4v4M3 10h18M8 14h.01m4 0h.01m4 0h.01M8 17h.01m4 0h.01" }]],
+  "plus": [["path", { d: "M5 12h14M12 5v14" }]],
+  "sliders": [["path", { d: "M3 5h12m3 0h3M3 12h4m3 0h11M3 19h10m3 0h5M15 3v4M9 10v4m5 3v4" }]],
+  "grid": [[3,3],[14,3],[3,14],[14,14]].map(([x,y]) => ["rect", { x, y, width: 7, height: 7, rx: 1.2 }]),
+  "list": [["path", { d: "M4 5h.1M4 12h.1M4 19h.1M9 5h11M9 12h11M9 19h11" }]],
   "chevron-left": [["path", { d: "m15 18-6-6 6-6" }]],
   "chevron-right": [["path", { d: "m9 18 6-6-6-6" }]],
   "rotate-cw": [["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" }], ["path", { d: "M21 3v5h-5" }]],

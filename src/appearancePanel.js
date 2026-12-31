@@ -164,7 +164,7 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
   const demoToggle = switchButton("Screenshot mode", (on) => actions.setDemo(on));
   const captainButton = button("Gerenciar", () => actions.openCaptains());
   const showCard = h("div", { class: "t3plus-card" }, [
-    row({ title: "Capitães", description: "Clique com o botão direito em uma conversa agrupada para definir o chat principal.", control: captainButton }),
+    row({ title: "Capitães", description: "Alterne entre a grade de capitães e a visão original. Use o botão direito em um chat do grupo para definir o capitão.", control: captainButton }),
     row({ title: "Usage graphs", description: "Limits, activity and spend, on the new-thread and Usage pages.", control: homeToggle }),
     row({ title: "Screenshot mode", description: "Made-up names for screenshots. Usage numbers stay real. Alt+Shift+D.", control: demoToggle }),
   ]);

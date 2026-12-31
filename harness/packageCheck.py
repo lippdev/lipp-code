@@ -23,6 +23,7 @@ with ZipFile(zip_path) as archive:
 manifest = json.loads(files['manifest.json'])
 assert manifest['name'] == 'Lipp Code'
 assert 'LICENSE' in files
+assert files['assets/Captains-LICENSE.txt'] == (root / 'assets/Captains-LICENSE.txt').read_bytes()
 for name in ['compact-sidebar.json', 'compact-sidebar.css']:
     assert files[f'presets/{name}'] == (root / 'presets' / name).read_bytes()
 for asset in ['wallpaper-aurora.svg', 'wallpaper-contours.svg', 'wallpaper-facets.svg', 'wallpaper-wave.webp', 'wallpaper-sunset.webp', 'wallpaper-planet.webp']:
@@ -124,6 +125,19 @@ with sync_playwright() as p:
     panel.get_by_label('Memória local').fill('Revisar checkpoints')
     panel.get_by_role('button', name='Salvar perfil').click()
     panel.get_by_role('button', name='Fechar').click()
+    expect(page.locator('.lipp-s-tile')).to_have_count(1)
+    expect(page.locator('.lipp-s-name')).to_have_text('Game Developer')
+    expect(page.locator('.lipp-s-badge')).to_have_text('3')
+    page.locator('.lipp-s-badge').click()
+    expect(panel.get_by_text('Menu inicial')).to_be_visible()
+    panel.get_by_role('button', name='Fechar').click()
+    page.get_by_role('button', name='Usar visão original', exact=True).click()
+    expect(page.locator('.lipp-s-tile')).to_have_count(0)
+    expect(heading.locator('[data-lipp-portrait]')).to_have_count(1)
+    page.get_by_role('button', name='Mostrar capitães', exact=True).click()
+    page.locator('.lipp-s-open').click()
+    assert page.evaluate("window.openedMain === true")
+    page.evaluate("window.openedMain = false")
     heading.locator('svg').first.click()
     expect(heading).to_have_attribute('aria-expanded', 'false')
     heading.get_by_text('Game Developer').click()

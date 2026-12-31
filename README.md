@@ -14,8 +14,15 @@ Choose **Settings → Lipp Code** to switch between **OLED**, **Glass** and **Di
 
 In the native T3 sidebar, right-click a conversation inside a group and choose **Definir como capitão**. Each group has one main conversation. The group and the chat keep their names. The new controls are in Portuguese.
 
+Use the grid or list button beside Search to switch views. Lipp Code opens **Capitães** when you have a captain and remembers an explicit choice on this device. The grid shows one portrait per assigned group, with the native thread list below. **Original** keeps the small portrait in the group header. Both views share the same profiles.
+
+In **Capitães**, **Entrada** lists loaded open chats, **Em atividade** shows ongoing work and pending decisions, and **Agenda** opens T3's scheduled tasks. Search temporarily hides the grid.
+
 | Action | Result |
 | --- | --- |
+| Click **+** beside **Capitães** | Choose the main chat of a group without a captain |
+| Click the count on a portrait | Browse the group's loaded conversations |
+| Right-click a grid portrait | Edit the short display name, portrait and profile |
 | Click the group name or pixel portrait | Open the main conversation, even when collapsed |
 | Click the arrow or press Space on the group | Toggle the native list |
 | Alt + click the group, or Alt + Enter | Open the captain panel |
@@ -32,7 +39,7 @@ Choose **Ativar capitão**, review the message, then **Copiar e abrir chat**. Pa
 
 Scheduled runs can consume tokens. Routines use a snapshot of the profile at creation. Before replacing or removing a captain, pause its routines in T3 or send the **Pausar rotinas** command and verify the result. Removing a local profile leaves T3 schedules and chat history intact.
 
-The idea of a main agent coordinating a group comes from [Captains](https://github.com/SoulSniper-V2/captains). This implementation uses existing T3 group IDs and requires no separate frontend.
+The grid and main agent concept come from [Captains](https://github.com/SoulSniper-V2/captains). The 24 [pixel portraits](https://github.com/SoulSniper-V2/captains/blob/01b29eeee8ef6f0ebcb19639b22ea4cc70e5f412/src/captains/sprites.ts) are distributed under the [MIT license](assets/Captains-LICENSE.txt). This implementation uses existing T3 group IDs and requires no separate frontend.
 
 ## Compact sidebar
 

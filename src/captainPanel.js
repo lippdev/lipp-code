@@ -1,6 +1,7 @@
 import { createBuilder, icon } from "./dom.js";
 import { T3_SELECTORS as T } from "./config.js";
 import { FACES, COLORS } from "./captainModel.js";
+import { SPRITES } from "./captainSprites.js";
 import { COMMANDS, FREQUENCIES, captainBrief } from "./captainBrief.js";
 
 export const states = {
@@ -8,7 +9,7 @@ export const states = {
   failed: "Falhou", done: "Concluída", idle: "",
 };
 
-// Original 16-pixel silhouettes. Use the same artwork at sidebar and profile sizes.
+// Retain the 0.35 silhouettes in the original sidebar.
 const masks = [
   "M2 2h2v2h8V2h2v4h2v7h-2v2h-3v-2H5v2H2v-2H0V6h2z",
   "M7 0h2v3h4v2h2v3h1v4h-2v2H2v-2H0V8h1V5h2V3h4z",
@@ -16,7 +17,22 @@ const masks = [
   "M1 1h2v2h2v2h6V3h2V1h2v11h-2v2h-3v1H6v-1H3v-2H1z",
 ];
 
-export function captainPortrait(doc, captain, status = "idle") {
+function pixels(rows, ink) {
+  let path = "";
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== ink) continue;
+      const start = x;
+      while (row[x + 1] === ink) x++;
+      const width = x + 1 - start;
+      path += "M" + start + " " + y + "h" + width + "v1h-" + width + "z";
+    }
+  });
+  return path;
+}
+const art = SPRITES.map((rows) => [[pixels(rows, "#"), "currentColor"], [pixels(rows, "o"), "#fff"]]);
+
+export function captainPortrait(doc, captain, status = "idle", original = false) {
   const face = doc.createElement("span");
   face.className = "lipp-c-face";
   face.dataset.color = captain.color;
@@ -24,12 +40,14 @@ export function captainPortrait(doc, captain, status = "idle") {
   face.setAttribute("aria-hidden", "true");
   const ns = "http://www.w3.org/2000/svg";
   const svg = doc.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 16 16");
+  const classic = original && masks[captain.face];
+  svg.setAttribute("viewBox", classic ? "0 0 16 16" : "0 0 14 13");
   svg.setAttribute("shape-rendering", "crispEdges");
-  for (const [d, fill] of [
+  const layers = classic ? [
     [masks[captain.face], "currentColor"], ["M3 7h10v5H3z", "#101724"],
     ["M5 8h2v3H5zm4 0h2v3H9z", "#f9ffff"],
-  ]) {
+  ] : art[captain.face];
+  for (const [d, fill] of layers) {
     const path = doc.createElementNS(ns, "path");
     path.setAttribute("d", d);
     path.setAttribute("fill", fill);
@@ -39,7 +57,7 @@ export function captainPortrait(doc, captain, status = "idle") {
   return face;
 }
 
-export function createCaptainPanel({ doc, win, snapshot, update, go, toggle }) {
+export function createCaptainPanel({ doc, win, snapshot, update, go, toggle, assign, getView, changeView }) {
   const h = createBuilder(doc);
   const text = (tag, value, cls) => h(tag, { class: cls, text: value });
   const hint = (value) => text("p", value, "lipp-c-hint");
@@ -123,6 +141,50 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle }) {
     });
   }
 
+  function pick() {
+    const { groups, captains } = snapshot();
+    selected = null;
+    const box = frame("Definir capitão");
+    const available = [...groups.values()].filter((group) => !captains.some((c) => c.id === group.id));
+    box.append(hint(available.length ? "Escolha o chat principal de um grupo." :
+      "Cada grupo tem um capitão. Crie outro grupo no T3 ou clique com o botão direito em um chat agrupado para trocar o capitão."));
+    for (const group of available) {
+      const section = h("div", {}, [text("small", group.name || "Grupo")]);
+      for (const member of group.members.values()) {
+        const pickMember = button(text("span", member.title), async () => {
+          const here = dialog;
+          try {
+            await assign(group.id, member.key);
+            if (here === dialog) open(group.id);
+          } catch (err) { if (here === dialog) error(err.message); }
+        }, "lipp-c-row");
+        pickMember.append(icon(doc, "plus"));
+        section.append(pickMember);
+      }
+      if (!group.members.size) section.append(button("Expandir grupo", () => {
+        close();
+        for (const header of group.headers) if (header.getAttribute("aria-expanded") === "false") toggle(header);
+      }, "lipp-c-link"));
+      box.append(section);
+    }
+  }
+
+  function inbox(working) {
+    selected = null;
+    const box = frame(working ? "Em atividade" : "Entrada");
+    const { inbox } = snapshot(true);
+    for (const member of inbox.values()) {
+      if (working && !isActive(member)) continue;
+      const item = button(text("span", member.title), () => {
+        close();
+        go(member.key, { members: inbox });
+      }, "lipp-c-row");
+      item.append(text("small", states[member.status], "lipp-c-state lipp-c-" + member.status));
+      box.append(item);
+    }
+    if (!box.children.length) box.append(hint(working ? "Nenhuma conversa em atividade." : "Nenhuma conversa em aberto."));
+  }
+
   function open(id, view = "team", command = "setup") {
     const state = snapshot();
     const captain = state.captains.find((item) => item.id === id);
@@ -130,10 +192,17 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle }) {
     tab = view;
     if (!captain) {
       const box = frame("Capitães");
+      const views = h("div", { class: "lipp-c-tabs", "aria-label": "Visão da barra lateral" });
+      for (const [key, label] of [["captains", "Capitães"], ["original", "Original"]]) {
+        const btn = button(label, async () => { if (await changeView(key)) close(); });
+        btn.setAttribute("aria-pressed", String(getView() === key));
+        views.append(btn);
+      }
+      box.append(views);
       box.append(hint("Clique com o botão direito em um chat dentro de um grupo e escolha “Definir como capitão”. Shift + botão direito abre o menu do T3."));
       for (const c of state.captains) {
         const row = button(captainPortrait(doc, c), () => open(c.id), "lipp-c-row");
-        row.append(text("span", c.name || "Grupo"), icon(doc, "chevron-right"));
+        row.append(text("span", c.alias || c.name || "Grupo"), icon(doc, "chevron-right"));
         box.append(row);
       }
       return;
@@ -216,6 +285,8 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle }) {
 
   function profile(box, captain) {
     const draft = { ...captain };
+    const alias = h("input", { maxlength: 32, placeholder: captain.name || "Nome do grupo" });
+    alias.value = captain.alias || "";
     const identity = h("div", { class: "lipp-c-identity" });
     const mission = area(draft.mission, "O que o capitão deve coordenar?", 600, 2);
     const notes = area(draft.notes, "Decisões, objetivos, limites…", 4000, 4);
@@ -239,14 +310,14 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle }) {
     const save = button("Salvar perfil", async () => {
       const here = dialog;
       try {
-        await update(captain.id, { ...draft, mission: mission.value, notes: notes.value }, captain.key);
+        await update(captain.id, { ...draft, alias: alias.value, mission: mission.value, notes: notes.value }, captain.key);
         if (here === dialog) open(captain.id);
       } catch (err) { if (here === dialog) error(err.message); }
     }, "lipp-c-primary");
     const remove = button("Remover capitão", () => confirm(captain, "Remover capitão",
       "O grupo e as conversas ficam no T3. O perfil e as notas locais serão apagados. Pause antes as rotinas no T3, se houver.",
       () => update(captain.id, null, captain.key)), "lipp-c-link lipp-c-danger");
-    box.append(identity, field("Missão", mission), field("Memória local", notes),
+    box.append(field("Nome na grade", alias), identity, field("Missão", mission), field("Memória local", notes),
       hint("Estas notas entram nas próximas mensagens preparadas. Para atualizar o chat, envie “Ativar capitão” novamente."),
       h("div", { class: "lipp-c-right" }, [remove, save]));
   }
@@ -322,5 +393,7 @@ export function createCaptainPanel({ doc, win, snapshot, update, go, toggle }) {
     }, "lipp-c-primary");
     box.append(field("Comando", command), controls, review, hint("Cole no chat principal e envie para executar. Nada é enviado automaticamente."), submit);
   }
-  return { open, close, error, refresh, visible, replace };
+  return { open, close, error, refresh, visible, replace, pick, inbox };
 }
+
+export const isActive = (member) => ["working", "waiting", "attention"].includes(member.status);

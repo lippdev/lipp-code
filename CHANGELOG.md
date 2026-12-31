@@ -2,6 +2,12 @@
 
 Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
 
+## 0.36.0 (2026-12-31)
+
+- Switch between the original sidebar and a three-column captain grid beside the search field. The grid sits above your native groups and conversations. Lipp Code remembers your choice on this device.
+- Open the main chat from a portrait or browse the group from its count. Customize a short display name, 24 pixel portraits from Captains and 12 colors. Existing group links, missions and notes carry over.
+- Use Entrada and Em atividade to browse loaded chats or Agenda to open T3's scheduled tasks. Group headings use color and compact rows keep the project icon and provider together.
+
 ## 0.35.0 (2026-12-31)
 
 - Choose an existing conversation as the captain of a native T3 group. Click the group name to open the captain and use the arrow to expand or collapse the group.

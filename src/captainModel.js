@@ -4,9 +4,11 @@ import { createKeyStore } from "./storage.js";
 import { readRowTitle } from "./sidebar.js";
 import { threadKeyFromPath, threadPath } from "./threadKey.js";
 import { parseRowStatus } from "./threadStatus.js";
+import { FACES } from "./captainSprites.js";
 
-export const FACES = ["Explorador", "Piloto", "Guardião", "Gato"];
-export const COLORS = ["Jade", "Azul", "Violeta", "Coral", "Âmbar"];
+export { FACES };
+// The first four faces and first five colors preserve the choices made in v0.35.
+export const COLORS = ["Jade", "Azul", "Violeta", "Coral", "Âmbar", "Laranja", "Índigo", "Ciano", "Rosa", "Verde", "Lima", "Cinza"];
 const validId = (id) => typeof id === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
 const validKey = (key) => typeof key === "string" && /^[\w-]+:[\w.:~-]+$/.test(key)
   && key.length <= 400 && threadKeyFromPath(threadPath(key)) === key && !key.endsWith(":.") && !key.endsWith(":..");
@@ -19,6 +21,7 @@ export function normalizeCaptains(value) {
     if (!validId(item?.id) || !validKey(item.key)) continue;
     byGroup.set(item.id, {
       id: item.id, key: item.key, name: bounded(item.name, 120),
+      alias: bounded(item.alias, 32),
       face: index(item.face, FACES), color: index(item.color, COLORS),
       mission: bounded(item.mission, 600), notes: bounded(item.notes, 4000),
     });
@@ -27,8 +30,11 @@ export function normalizeCaptains(value) {
 }
 
 // Separate from appearance backups. Neither chat titles nor messages are persisted.
-export const createCaptainStore = (area, changed) =>
-  createKeyStore(area, changed, STORAGE_KEYS.captains, normalizeCaptains);
+export const createCaptainStore = (area, changed) => ({
+  ...createKeyStore(area, changed, STORAGE_KEYS.captains, normalizeCaptains),
+  view: createKeyStore(area, changed, STORAGE_KEYS.captainView, (value) =>
+    ["original", "captains"].includes(value) ? value : null),
+});
 
 export function outlineId(key) {
   const match = /^group:([a-z]+):(.+)$/.exec(key);
@@ -46,9 +52,10 @@ function activity(thread) {
 
 // Use only metadata T3 has loaded. A collapsed section on desktop still exposes
 // its outline. The isolated extension world falls back to the native DOM rows.
-export function readGroups(doc, captains = []) {
+export function readGroups(doc, captains = [], includeInbox = false) {
   const groups = new Map();
   const membership = new Map();
+  const inbox = new Map();
   const groupFor = (id) => {
     if (!groups.has(id)) groups.set(id, { id, name: "", headers: [], members: new Map(), partial: false });
     return groups.get(id);
@@ -77,7 +84,16 @@ export function readGroups(doc, captains = []) {
       const parent = outlineId(row.dataset.sidebarParent);
       if (!parent) {
         // Project folders and the search view can omit the outline.
-        if (!captains.some((c) => c.key === key) || row.closest("[inert]")) continue;
+        if (row.closest("[inert]")) continue;
+        if (includeInbox && validKey(key) && row.closest(T.threadItem)?.dataset.threadItem === key) {
+          const section = row.closest(T.threadItem).dataset.sidebarSection || row.dataset.sidebarParent?.split(":")[1];
+          if (!["settled", "snoozed"].includes(section)) {
+            const { title } = readRowTitle(row);
+            const status = parseRowStatus(row.getAttribute("aria-label"), title);
+            inbox.set(key, { key, row, title: title || "Sem título", status: section === "working" || row.getAttribute("aria-busy") === "true" ? "working" : status });
+          }
+        }
+        if (!captains.some((c) => c.key === key)) continue;
         const thread = propsOf(row, (p) => p.thread && typeof p.thread === "object" && "group" in p.thread)?.thread;
         if (thread && thread.environmentId + ":" + thread.id === key) membership.set(key, thread.group?.id ?? null);
         continue;
@@ -95,9 +111,12 @@ export function readGroups(doc, captains = []) {
     }
   }
   for (const group of groups.values()) {
-    for (const key of group.members.keys()) if (membership.get(key) !== group.id) group.members.delete(key);
+    for (const [key, member] of group.members) {
+      if (membership.get(key) !== group.id) group.members.delete(key);
+      else if (includeInbox && !["settled", "snoozed"].includes(member.section)) inbox.set(key, member);
+    }
   }
-  return { groups, membership };
+  return { groups, membership, inbox };
 }
 
 export function captainStatus(group) {

@@ -2,6 +2,7 @@ import { T3_SELECTORS as T } from "./config.js";
 import { createBuilder, syncAttr } from "./dom.js";
 import { COLORS, FACES, captainStatus, normalizeCaptains, outlineId, readGroups } from "./captainModel.js";
 import { captainPortrait, createCaptainPanel, states } from "./captainPanel.js";
+import { createCaptainShelf } from "./captainShelf.js";
 import { routerNavigate } from "./assistantHome.js";
 import { threadPath, threadKeyFromPath } from "./threadKey.js";
 import { routePath } from "./route.js";
@@ -11,19 +12,21 @@ export function createCaptains({ doc, win, store, demo }) {
   let saved = [];
   let active = false;
   let unsubscribe;
+  let unsubscribeView;
+  let view = null;
   let menu;
   let replay;
   let saving = false;
   let decorated = false;
   const controller = new win.AbortController();
   const capture = { capture: true, signal: controller.signal };
-  const snapshot = () => {
-    const { groups, membership } = readGroups(doc, saved);
+  const snapshot = (includeInbox = false) => {
+    const { groups, membership, inbox } = readGroups(doc, saved, includeInbox);
     const captains = saved.map((item) => ({
       ...item, name: groups.get(item.id)?.name || item.name,
       moved: membership.has(item.key) && membership.get(item.key) !== item.id,
     }));
-    return { groups, captains };
+    return { groups, captains, inbox };
   };
 
   function go(key, group) {
@@ -45,7 +48,9 @@ export function createCaptains({ doc, win, store, demo }) {
       if (others.some((c) => c.key === entry?.key)) {
         throw new Error("Este chat é capitão de outro grupo. Remova o vínculo anterior em Configurações → Lipp Code.");
       }
-      const next = entry ? normalizeCaptains([...others, entry]) : others;
+      const next = !entry ? others : normalizeCaptains(previousKey
+        ? current.map((c) => c.id === id ? entry : c)
+        : [...others, entry]);
       if (entry && !next.some((c) => c.id === id)) throw new Error("Identificador de grupo ou chat inválido.");
       saved = await store.save(next);
       sync();
@@ -58,7 +63,32 @@ export function createCaptains({ doc, win, store, demo }) {
     replay = new win.MouseEvent("click", { bubbles: true });
     try { header.dispatchEvent(replay); } finally { replay = null; }
   }
-  const panel = createCaptainPanel({ doc, win, snapshot, update, go, toggle });
+  function getView() {
+    return view || (saved.length ? "captains" : "original");
+  }
+  async function changeView(next) {
+    try {
+      view = await store.view.save(next);
+      sync();
+      return true;
+    } catch {
+      panel.error("Não foi possível salvar a visão da barra lateral.");
+      return false;
+    }
+  }
+  function assignment(id, key, group) {
+    const palette = [0, 3, 2, 5, 4, 1];
+    const faces = [1, 4, 3, 5, 6, 7];
+    const n = saved.length;
+    return { id, key, name: group.name, color: palette[n] ?? n % COLORS.length, face: faces[n] ?? n % FACES.length };
+  }
+  async function assign(id, key) {
+    const group = snapshot().groups.get(id);
+    if (!group?.members.has(key)) throw new Error("Este chat saiu do grupo.");
+    await update(id, assignment(id, key, group));
+  }
+  const panel = createCaptainPanel({ doc, win, snapshot, update, go, toggle, assign, getView, changeView });
+  const shelf = createCaptainShelf({ doc, win, snapshot, go, panel, changeView });
 
   function clear() {
     decorated = false;
@@ -71,16 +101,19 @@ export function createCaptains({ doc, win, store, demo }) {
     if (demo()) {
       dismiss();
       panel.close();
+      shelf.detach();
       if (decorated) clear();
       return;
     }
-    if (!saved.length && !panel.visible()) {
+    if (!saved.length && !panel.visible() && !view && !doc.querySelector(T.groupHeader)) {
+      shelf.detach();
       if (decorated) clear();
       return;
     }
-    const state = snapshot();
+    const state = snapshot(getView() === "captains");
     const marked = new Set();
     const current = threadKeyFromPath(routePath(win));
+    const grid = shelf.sync(getView(), state, current);
     for (const captain of state.captains) {
       const group = state.groups.get(captain.id);
       if (!group || captain.moved) continue;
@@ -90,8 +123,12 @@ export function createCaptains({ doc, win, store, demo }) {
         syncAttr(header, "data-lipp-lead", current === captain.key ? "current" : "ready");
         const signature = [captain.face, captain.color, status].join("-");
         const old = header.querySelector("[data-lipp-portrait]");
+        if (grid) {
+          old?.remove();
+          continue;
+        }
         if (old?.dataset.lippPortrait === signature) continue;
-        const face = captainPortrait(doc, captain, status);
+        const face = captainPortrait(doc, captain, status, true);
         face.dataset.lippPortrait = signature;
         face.title = [states[status], "Abrir capitão", "Botão direito para gerenciar"].filter(Boolean).join(" · ");
         old?.remove();
@@ -175,9 +212,8 @@ export function createCaptains({ doc, win, store, demo }) {
       actions.push([captain ? "Trocar capitão por este chat" : "Definir como capitão", async () => {
         const latest = snapshot().groups.get(id);
         if (latest?.members.get(key)?.row !== row) return;
-        const entry = { id, key, name: latest.name, color: saved.length % COLORS.length, face: saved.length % FACES.length };
-        if (captain) return panel.replace(captain, entry, latest.members.get(key).title);
-        await update(id, entry);
+        if (captain) return panel.replace(captain, assignment(id, key, latest), latest.members.get(key).title);
+        await assign(id, key);
         if (active && !demo()) panel.open(id);
       }]);
     }
@@ -214,8 +250,9 @@ export function createCaptains({ doc, win, store, demo }) {
     async start() {
       active = true;
       clear();
-      saved = await store.load().catch(() => []);
+      [saved, view] = await Promise.all([store.load().catch(() => []), store.view.load().catch(() => null)]);
       unsubscribe = store.subscribe((list) => { saved = list; sync(); });
+      unsubscribeView = store.view.subscribe((next) => { view = next; sync(); });
       doc.addEventListener("contextmenu", context, capture);
       doc.addEventListener("click", click, capture);
       doc.addEventListener("pointerdown", (e) => { if (!menu?.contains(e.target)) dismiss(); }, capture);
@@ -236,9 +273,11 @@ export function createCaptains({ doc, win, store, demo }) {
     stop() {
       active = false;
       unsubscribe?.();
+      unsubscribeView?.();
       controller.abort();
       dismiss();
       panel.close();
+      shelf.detach();
       clear();
     },
   };

@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createDom, createFakeChromeStorage, settle } from "./helpers.js";
+import { createCaptainStore, COLORS, FACES } from "../src/captainModel.js";
+import { SPRITES } from "../src/captainSprites.js";
+import { createCaptains } from "../src/captains.js";
+import { STORAGE_KEYS } from "../src/config.js";
+import { EXPORTED_KEYS } from "../src/backup.js";
+
+const studio = { id: "studio", key: "env1:plan", name: "Game Developer", face: 3, color: 2, notes: "keep" };
+const brand = { id: "brand", key: "env1:brand", name: "Marketing", face: 1, color: 0 };
+const heading = (name, key) =>
+  '<li><button data-sidebar-row="group:' + key + '" aria-expanded="true"><svg></svg><span dir="ltr">' + name + '</span></button></li>';
+const row = (key, title, parent, state) =>
+  '<li data-thread-item="' + key + '"><div role="button" data-sidebar-row="' + key + '" ' +
+  'data-testid="sidebar-row-outline" data-sidebar-parent="' + parent + '" aria-label="' + title + ', ' + state + ', Game">' +
+  '<div><span dir="ltr">' + title + '</span></div><div><span>Provider</span></div></div></li>';
+const header = '<div data-slot="sidebar-group"><div><div><input type="search" role="combobox"></div><button>Search</button></div></div>';
+const rows = heading('Game Developer', 'active:studio') + row('env1:plan', 'Planejamento', 'group:active:studio', 'Working') +
+  row('env2:art', 'Arte', 'group:active:studio', 'Input') + heading('Marketing', 'active:brand') +
+  row('env1:brand', 'Divulgação', 'group:active:brand', 'Done') +
+  heading('Game Developer', 'settled:studio') + row('env2:past', 'Fase antiga', 'group:settled:studio', 'Done') +
+  row('env1:loose', 'Avulsa', 'shelf:working', 'Working');
+const html = '<aside data-slot="sidebar-inner">' + header + '<div data-slot="sidebar-content"><ul>' + rows + '</ul></div></aside>';
+
+async function fixture(t, profiles = [studio]) {
+  const dom = createDom("/env1/plan", html);
+  const win = dom.window;
+  const doc = win.document;
+  const storage = createFakeChromeStorage();
+  const store = createCaptainStore(storage.area, storage.onChanged);
+  await store.save(profiles);
+  let demo = false;
+  const create = () => createCaptains({ win, doc, store, demo: () => demo });
+  const ctrl = create();
+  const initial = doc.querySelector("aside").innerHTML;
+  await ctrl.start();
+  const get = (s) => doc.querySelector(s);
+  const press = async (name) => {
+    const btn = Array.from(doc.querySelectorAll("button")).find((el) => el.getAttribute("aria-label") === name || el.textContent === name);
+    assert.ok(btn, name);
+    btn.click();
+    await settle();
+  };
+  t.after(() => { ctrl.stop(); win.close(); });
+  return { create, ctrl, get, store, doc, win, press, initial, setDemo(on) { demo = on; ctrl.sync(); } };
+}
+
+test("captain shelf uses existing profiles once per group, keeps native threads and separates chat from roster", async (t) => {
+  const { get, press, doc, ctrl, initial } = await fixture(t);
+  assert.equal(doc.querySelectorAll(".lipp-s-tile").length, 1);
+  assert.equal(get(".lipp-s-open").getAttribute("aria-current"), "page");
+  assert.equal(get(".lipp-s-badge").textContent, "3");
+  assert.equal(get(".lipp-s-tile").dataset.status, "attention");
+  assert.equal(get("[data-lipp-portrait]"), null);
+  assert.equal(doc.querySelectorAll("[data-lipp-inline]").length, 4);
+  assert.equal(get('[data-sidebar-row="env1:loose"]').hasAttribute("data-lipp-inline"), false);
+  assert.equal(get('[data-slot="sidebar-content"]').firstElementChild, get(".lipp-s-shelf"));
+  const main = get('[data-sidebar-row="env1:plan"]');
+  let opened = 0;
+  main.onclick = () => opened++;
+  get(".lipp-s-open").click();
+  assert.equal(opened, 1);
+  get(".lipp-s-badge").click();
+  assert.match(get("dialog").textContent, /Fase antiga/);
+  assert.equal(opened, 1);
+  await press("Fechar");
+  ctrl.stop();
+  assert.equal(get("aside").innerHTML, initial);
+});
+
+test("switching to Original survives restart without changing the captain profile or native handlers", async (t) => {
+  const { get, press, create, ctrl, store } = await fixture(t);
+  const before = await store.load();
+  const native = get('[data-sidebar-row="env1:plan"]');
+  await press("Usar visão original");
+  assert.equal(get(".lipp-s-shelf,.lipp-s-links,[data-lipp-section],[data-lipp-inline]"), null);
+  assert.ok(get("[data-lipp-portrait]"));
+  assert.equal(await store.view.load(), "original");
+  assert.equal(get('[data-sidebar-row="env1:plan"]'), native);
+  ctrl.stop();
+  const next = create();
+  await next.start();
+  try {
+    assert.equal(get(".lipp-s-shelf"), null);
+    await press("Mostrar capitães");
+    assert.ok(get(".lipp-s-shelf"));
+    assert.equal(await store.view.load(), "captains");
+    assert.deepEqual(await store.load(), before);
+  } finally { next.stop(); }
+  assert.equal(EXPORTED_KEYS.includes(STORAGE_KEYS.captainView), false);
+});
+
+test("search, screenshot mode and remounts do not steal native rows or leave duplicate controls", async (t) => {
+  const { get, doc, win, ctrl, setDemo } = await fixture(t, [studio, brand]);
+  const search = get('input[type="search"]');
+  search.value = "test";
+  search.dispatchEvent(new win.Event("input"));
+  assert.ok(get(".lipp-s-shelf").hidden);
+  search.value = "";
+  search.dispatchEvent(new win.Event("input"));
+  assert.equal(get(".lipp-s-shelf").hidden, false);
+  const first = get(".lipp-s-open");
+  const changes = new win.MutationObserver(() => {});
+  changes.observe(get("aside"), { subtree: true, attributes: true, childList: true });
+  ctrl.sync();
+  ctrl.sync();
+  assert.equal(changes.takeRecords().length, 0);
+  changes.disconnect();
+  assert.equal(get(".lipp-s-open"), first);
+  setDemo(true);
+  assert.equal(get(".lipp-s-switch,.lipp-s-links,.lipp-s-shelf,[data-lipp-inline]"), null);
+  setDemo(false);
+  get("aside").outerHTML = html;
+  ctrl.sync();
+  assert.equal(doc.querySelectorAll(".lipp-s-tile").length, 2);
+  assert.equal(doc.querySelectorAll(".lipp-s-links,.lipp-s-switch").length, 2);
+});
+
+test("real open and working counts exclude settled threads, and Agenda opens the native T3 route", async (t) => {
+  const { get, press, win } = await fixture(t);
+  assert.equal(get('.lipp-s-links [aria-label="Entrada"] small').textContent, "4");
+  assert.equal(get('.lipp-s-links [aria-label="Em atividade"] small').textContent, "3");
+  await press("Em atividade");
+  assert.match(get("dialog").textContent, /Avulsa/);
+  assert.doesNotMatch(get("dialog").textContent, /Fase antiga|Divulgação/);
+  await press("Fechar");
+  await press("Agenda");
+  assert.equal(win.location.pathname, "/settings/scheduled-tasks");
+});
+
+test("plus only offers unassigned groups, aliases stay local, and profile edits keep the grid order", async (t) => {
+  const { get, doc, press, store } = await fixture(t);
+  await press("Definir capitão");
+  assert.doesNotMatch(get("dialog").textContent, /Planejamento/);
+  await press("Divulgação");
+  await press("Fechar");
+  assert.equal(doc.querySelectorAll(".lipp-s-tile").length, 2);
+  get(".lipp-s-badge").click();
+  await press("Perfil");
+  assert.equal(doc.querySelectorAll(".lipp-c-options button").length, FACES.length + COLORS.length);
+  get(".lipp-c-panel input").value = "Games";
+  await press("Gema");
+  await press("Salvar perfil");
+  assert.equal(get(".lipp-s-name").textContent, "Games");
+  assert.equal(get("[data-lipp-section]").textContent, "Game Developer");
+  const [first] = await store.load();
+  assert.equal(first.notes, "keep");
+  assert.equal(first.face, 23);
+  assert.equal(first.key, studio.key);
+});
+
+test("all 24 bundled sprites have 14 by 13 pixels and eyes", () => {
+  assert.equal(SPRITES.length, 24);
+  assert.equal(SPRITES.length, FACES.length);
+  for (const rows of SPRITES) {
+    assert.equal(rows.length, 13);
+    assert.ok(rows.every((r) => /^[.o#]{14}$/.test(r)));
+    assert.ok(rows.join("").includes("o"));
+  }
+});
