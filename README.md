@@ -56,6 +56,20 @@ edit or cancel scheduled tasks. Manage existing schedules in T3.
 Profiles stay in local storage and are included in manual settings exports, including
 instructions and thread references. They are excluded from Chrome Sync.
 
+## Multi-project missions on Windows
+
+The [local team companion](docs/team-missions.md) runs explicit missions using the
+[public T3 host CLI](https://t3.codes/docs/outside-agents). In **Bots → Projetos**
+assign each bot its projects, responsibilities and messaging permissions.
+In **Missões** choose a lead, one or more projects and a turn budget.
+**Atividade** shows handoffs, answers, blocked turns and conversation links.
+**Memória** keeps shared project notes and personal context separate.
+
+The desktop companion listens on loopback and uses a different credential on every launch.
+Only install it on a machine you trust. Mission prompts and project notes go to the
+chosen agent provider. T3 controls command and file access. The browser extension
+keeps the manual workflow.
+
 ## Install or refresh the desktop frontend
 
 From this checkout with Node 20 or later, run each command in order.

@@ -103,6 +103,7 @@ const app = createT3Plus({
   profileViewStore: createProfileViewStore(area, changed),
   configProvider: createConfigProvider({ area, changedEvent: changed, fetchRemote }),
   botStore: createBotStore(area, changed),
+  teamRequest: chrome.lippTeamRequest,
   groupViewStore: createGroupViewStore(area, changed),
   activityStore: createActivityStore(area, changed),
   presetStore: createPresetStore(area, changed),

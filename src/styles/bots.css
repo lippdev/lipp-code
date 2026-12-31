@@ -186,3 +186,62 @@
   #lipp-bots dl { grid-template-columns: 1fr; gap: 4px; }
   #lipp-bots dt:not(:first-child) { margin-top: 8px; }
 }
+
+
+/* Project membership, scoped conversations and mission activity. */
+#lipp-bots .lm-tabs {
+  display: flex;
+  flex: none;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--lt-line);
+}
+#lipp-bots .lm-tabs button {
+  min-height: 42px;
+  white-space: nowrap;
+  padding: 9px 11px;
+  border: none;
+  border-radius: 0;
+  color: var(--lt-muted);
+}
+#lipp-bots .lm-tabs button[aria-current=true] { color: var(--lt-fg); box-shadow: inset 0 -2px var(--lt-accent); }
+#lipp-bots .lm-tabs button:focus-visible { outline-offset: -4px; }
+#lipp-bots .lm-side > button { margin-top: 9px; }
+#lipp-bots .lm-side > h3, #lipp-bots .lm-side > .lt-title { margin-bottom: 12px; }
+#lipp-bots .lm-check { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; padding: 9px 4px; font-size: 13px; font-weight: 500; }
+#lipp-bots .lm-check span { overflow-wrap: anywhere; }
+#lipp-bots .lm-check input {
+  width: 16px; height: 16px; min-width: 16px; padding: 0; margin: 0;
+  appearance: auto; accent-color: var(--lt-accent); cursor: pointer;
+}
+#lipp-bots .lm-project { border-top: 1px solid var(--lt-line); }
+#lipp-bots .lm-config { margin: 0 0 18px 30px; }
+#lipp-bots .lm-config > * + * { margin-top: 9px; }
+#lipp-bots .lm-picks { max-height: 175px; overflow-y: auto; border-block: 1px solid var(--lt-line); }
+#lipp-bots .lm-picks, #lipp-bots .lm-contacts { margin-top: 6px; }
+#lipp-bots .lm-contacts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; }
+#lipp-bots .lt-save > small { margin-right: auto; flex: 1 1 205px; }
+#lipp-bots .lm-register summary { color: var(--lt-accent); cursor: pointer; }
+#lipp-bots .lm-register > * + * { margin-top: 8px; }
+#lipp-bots .lt-detail { scroll-padding-bottom: 100px; }
+#lipp-bots .lt-detail :is(input, textarea, select) { scroll-margin-bottom: 16px; }
+#lipp-bots .lm-job { display: grid; justify-content: stretch; text-align: left; gap: 3px; width: 100%; padding: 10px 12px; }
+#lipp-bots .lm-job[aria-current=true] { background-color: var(--lt-tint); border-color: var(--lt-accent); }
+#lipp-bots .lm-job > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#lipp-bots .lm-state { font-size: 12px; }
+#lipp-bots .lm-state[data-state=running] { color: var(--lt-accent); }
+#lipp-bots .lm-note { border-left: 2px solid var(--lt-accent); padding: 4px 12px; }
+#lipp-bots .lm-event { padding-left: 15px; border-left: 1px solid var(--lt-rail); }
+#lipp-bots .lm-event .lt-title { justify-content: flex-start; font-size: 12px; }
+#lipp-bots .lm-event button { margin-left: auto; font-size: 12px; }
+#lipp-bots .lm-event strong { overflow-wrap: anywhere; }
+#lipp-bots .lm-event .lt-brief { user-select: text; }
+#lipp-bots .lm-event + .lm-event { margin-top: 22px; }
+#lipp-bots .lt-form > small:not([hidden]) { display: block; margin-top: 6px; }
+#lipp-bots .lt-save { z-index: 1; }
+@media (max-width: 720px) {
+  #lipp-bots .lm-tabs { padding: 0 6px; }
+  #lipp-bots .lm-tabs button { padding: 8px; font-size: 12px; }
+  #lipp-bots .lm-side { max-height: 27dvh; }
+}

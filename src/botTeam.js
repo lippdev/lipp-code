@@ -1,7 +1,24 @@
 import { BOT_COLORS, BOT_LIMITS, BOT_SHAPES } from "./config.js";
 import { THREAD_KEY } from "./threadKey.js";
 
-export const FIELD_LIMITS = { name: 48, role: 72, model: 96, instructions: 8000 };
+export const FIELD_LIMITS = { name: 48, role: 72, provider: 80, model: 96, instructions: 8000 };
+export const ACCESS = {
+  direct: "Só recebe suas missões",
+  respond: "Recebe e responde aos colegas",
+  coordinate: "Pode chamar outros bots",
+};
+
+function assignments(value) {
+  const entries = new Map();
+  for (const p of Array.isArray(value) ? value.slice(0, 256) : []) {
+    const id = typeof p?.id === "string" && /^[a-zA-Z0-9][\w.:-]{0,127}$/.test(p.id) ? p.id : "";
+    if (id) entries.set(id, {
+      id, title: text(p.title, 120), responsibility: text(p.responsibility, 600),
+      permission: typeof p.permission === "string" && Object.hasOwn(ACCESS, p.permission) ? p.permission : "direct",
+    });
+  }
+  return [...entries.values()];
+}
 const text = (value, size) => typeof value === "string" ? value.trim().slice(0, size) : "";
 const safeId = (value) => typeof value === "string" && /^[\w-]{1,80}$/.test(value) ? value : "";
 const safeKey = (value) => typeof value === "string" && value.length <= 512 && THREAD_KEY.test(value)
@@ -16,7 +33,7 @@ export const ROUTINES = {
 
 export const CHIEF = {
   role: "Chief of Staff", color: "purple", shape: "hexagon",
-  instructions: "Organize as prioridades da equipe e identifique bloqueios. Proponha um responsável e um prazo para cada tarefa. Consolide o progresso em um resumo curto com decisões pendentes e próximos passos. Confirme comigo antes de delegar ou publicar algo.",
+  instructions: "Organize as prioridades da equipe e identifique bloqueios. Nas missões com contatos autorizados, distribua pedidos específicos a esses colegas. Consolide o progresso em um resumo curto com decisões pendentes e próximos passos. Confirme comigo antes de publicar algo.",
 };
 
 export function memberFields(input) {
@@ -25,6 +42,7 @@ export function memberFields(input) {
     ...fields,
     id: safeId(input.id),
     manager: safeId(input.manager),
+    projects: assignments(input.projects),
     thread: safeKey(input.thread),
     shape: Object.hasOwn(BOT_SHAPES, input.shape) ? input.shape : "circle",
     color: Object.hasOwn(BOT_COLORS, input.color) ? input.color : "blue",

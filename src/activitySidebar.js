@@ -67,7 +67,7 @@ function statusOf(thread, row) {
 function summarize({ scan, bots, prefs, team, marker, current, botsEnabled }, draftsInView) {
   const index = scan.projectIndex ?? projectIndex(scan);
   const people = team.map(bot => ({ id: bot.id, name: bot.name, thread: bot.thread, shape: bot.shape, color: bot.color }));
-  const linked = new Map(people.filter(b => b.thread).map(b => [b.thread, b]));
+  const linked = new Map(team.flatMap((bot, i) => (bot.threads ?? [bot.thread]).filter(Boolean).map((key) => [key, people[i]])));
   for (const bot of bots) {
     if (linked.has(bot.key) || bot.thread.li.hidden) continue;
     const member = { ...prefs[bot.key], id: bot.key, name: bot.titleLabel, thread: bot.key };
@@ -89,7 +89,11 @@ function summarize({ scan, bots, prefs, team, marker, current, botsEnabled }, dr
     }
     const bot = linked.get(key);
     const status = statusOf(thread, row);
-    if (bot) bot.status = status;
+    if (bot) {
+      // A second idle project must not mask a question or an active run elsewhere.
+      const rank = ["idle", "done", "working", "waiting", "failed", "attention"];
+      if (rank.indexOf(status) > rank.indexOf(bot.status)) bot.status = status;
+    }
     const at = activity(thread) || Date.parse(row?.row.querySelector("time[datetime]")?.getAttribute("datetime")) || 0;
     items.push({
       key, title: bot?.name || title, bot, status, at,

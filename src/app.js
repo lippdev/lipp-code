@@ -1226,6 +1226,7 @@ export function createT3Plus(deps) {
   });
   const workspace = createBotWorkspace(doc, {
     store: botStore.team,
+    request: deps.teamRequest,
     privateMode: demoOn,
     getLegacy: botsForPanel,
     getThreads: () => {
@@ -1235,7 +1236,7 @@ export function createT3Plus(deps) {
     },
     openThread: (key) => openThread(key, { navigate: true }),
     changed(team) {
-      linkedBots = new Map(team.filter((m) => m.thread).map((m) => [m.thread, m]));
+      linkedBots = new Map(team.flatMap((m) => m.threads.map((key) => [key, m])));
       linkedPrefs = Object.fromEntries([...linkedBots].map(([key, m]) => [key, { shape: m.shape, color: m.color }]));
       panelStale = true;
       watcher.schedule();

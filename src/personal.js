@@ -8,6 +8,8 @@
 
 /** The T3 web client the content script runs on. */
 export const T3_ORIGIN = "https://app.t3.codes";
+/** Optional desktop-only companion. Never route team traffic to a remote host. */
+export const TEAM_LOOPBACK = "127.0.0.1";
 
 /**
  * Folder of the read-only JSON feeds written by server/publish_all.py

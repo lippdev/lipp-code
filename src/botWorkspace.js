@@ -3,11 +3,12 @@ import { botEditor, face } from "./botEditor.js";
 import { briefing, CHIEF, putMember, removeMember, routineLabel } from "./botTeam.js";
 import { createBuilder, icon, setText, uniqueId } from "./dom.js";
 import { parseRowStatus } from "./bots.js";
+import { createMissionPanel } from "./missionPanel.js";
 
 const statusLabels = { working: "Trabalhando", waiting: "Aguardando", attention: "Precisa de você", failed: "Falha", done: "Concluída", idle: "Disponível" };
 
 /** The directory only writes local profiles. T3 owns chats, model selection and schedules. */
-export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThread, changed, privateMode }) {
+export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThread, changed, privateMode, request }) {
   const win = doc.defaultView;
   const h = createBuilder(doc);
   const button = (label, action, cls = "") => {
@@ -41,6 +42,36 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
   ]);
   dialog.append(heading, h("div", { class: "lt-workspace" }, [tree, detail]), message);
   let team = [];
+  let people = [];
+  let sessions = [];
+  const manualThreads = () => getThreads().filter((t) => !sessions.some((s) => s.key === t.key));
+  let sessionSignature = "";
+  function syncPeople() {
+    const claimed = new Set(team.map((m) => m.thread).filter(Boolean));
+    people = team.map((bot) => {
+      const threads = bot.thread ? [bot.thread] : [];
+      for (const s of sessions) {
+        if (s.botId === bot.id && !claimed.has(s.key) && bot.projects.some((p) => p.id === s.projectId)) {
+          threads.push(s.key);
+          claimed.add(s.key);
+        }
+      }
+      return { ...bot, threads };
+    });
+    changed(people);
+  }
+  async function connectedRequest(action, payload) {
+    const data = await request(action, payload);
+    if (!stopped && data.environmentId && Array.isArray(data.sessions)) {
+      const signature = JSON.stringify([data.environmentId, data.sessions]);
+      if (signature !== sessionSignature) {
+        sessions = data.sessions.map((s) => ({ ...s, key: data.environmentId + ":" + s.threadId }));
+        sessionSignature = signature;
+        syncPeople();
+      }
+    }
+    return data;
+  }
   let selected = "";
   let editing = false;
   let dirty = false;
@@ -53,8 +84,41 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
   const reports = (id) => team.filter((m) => m.manager === id);
   const notice = (text) => setText(message, text);
   const discard = () => !saving && (!dirty || win.confirm("Descartar as alterações deste bot?"));
+  let tab = "team";
+  const tabs = h("nav", { class: "lm-tabs", "aria-label": "Seções dos bots" });
+  function markTab(next) {
+    tab = next;
+    dirty = false;
+    editing = next !== "team" && next !== "activity";
+    add.hidden = next !== "team";
+    snapshot = JSON.stringify(team);
+    for (const item of tabs.children) item.setAttribute("aria-current", String(item.value === tab));
+  }
+  const missions = request && createMissionPanel(doc, {
+    tree, detail, button, request: connectedRequest, notice, discard, getThreads, team: () => team, selected: () => selected,
+    select: (id) => { selected = id; },
+    onChange: markTab,
+    save(bot) {
+      try {
+        persist(putMember(team, bot), bot.id, "Projetos salvos. Envie uma missão para começar.");
+      } catch (error) { notice(error.message); }
+    },
+    openThread(key) { if (discard()) { dismiss(true); openThread(key); } },
+  });
+  if (missions) {
+    for (const [key, title] of Object.entries({ team: "Equipe", projects: "Projetos", missions: "Missões", activity: "Atividade", memory: "Memória" })) {
+      const item = button(title, () => {
+        if (key !== "team") missions.open(key);
+        else if (discard()) render();
+      });
+      item.value = key;
+      tabs.append(item);
+    }
+    heading.after(tabs);
+  }
   function dismiss(force = false) {
     if (!force && !discard()) return;
+    missions?.stop();
     if (dialog.open && dialog.close) dialog.close();
     dialog.removeAttribute("open");
     dialog.remove();
@@ -63,17 +127,19 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
     editing = dirty = false;
   }
   dialog.addEventListener("cancel", (e) => { e.preventDefault(); dismiss(); });
-  dialog.addEventListener("input", () => { if (editing) dirty = true; });
+  dialog.addEventListener("input", (event) => {
+    if (editing && event.target.type !== "search" && !event.target.hasAttribute("data-lm-picker")) dirty = true;
+  });
   dialog.addEventListener("click", (e) => {
     if (editing && e.target.closest(".lt-colors, .lt-form .lt-link")) dirty = true;
   });
   function accept(next) {
     team = next;
     setText(count, team.length || "");
-    changed(team);
+    syncPeople();
     if (!dialog.open || saving) return;
     if (editing) notice("A equipe mudou em outra janela. Cancele e abra o perfil novamente antes de salvar.");
-    else render();
+    else if (tab === "team") render();
   }
   async function persist(next, id, text) {
     if (saving) return;
@@ -110,7 +176,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
     snapshot = JSON.stringify(team);
     const id = member?.id ?? Array.from(win.crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, "0")).join("");
     const form = botEditor(doc, {
-      team, initial: member ?? { id, ...defaults }, threads: getThreads(),
+      team, initial: member ?? { id, ...defaults }, threads: manualThreads(),
       onCancel: () => { if (!saving) render(); },
       onSave: (draft) => {
         try {
@@ -225,7 +291,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
   function profile(bot) {
     const manager = byId(bot.manager);
     const children = reports(bot.id);
-    const threads = getThreads();
+    const threads = manualThreads();
     const linked = threads.find((t) => t.key === bot.thread);
     const current = threads.find((t) => t.current && !team.some((m) => m.thread === t.key));
     const data = h("dl");
@@ -233,6 +299,10 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
     line("Responde a", manager ? button(manager.name, () => choose(manager.id), "lt-link") : "Você");
     if (children.length) line("Equipe direta", h("div", { class: "lt-actions" }, children.map((m) => button(m.name, () => choose(m.id), "lt-link"))));
     line("Modelo preferido", bot.model || "Da conversa");
+    if (missions) {
+      const n = bot.projects.length;
+      line("Projetos", button(n ? bot.projects.map((p) => p.title).join(", ") : "Escolher projetos", () => missions.open("projects"), "lt-link"));
+    }
     if (bot.thread) {
       line("Conversa", button(linked?.title || "Abrir no T3", () => { dismiss(); openThread(bot.thread); }, "lt-link"));
     } else if (current) {
@@ -258,7 +328,10 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
       h("div", { class: "lt-profile" }, [face(doc, bot), h("div", { class: "lt-identity" }, [
         h("h3", { text: bot.name }), h("p", { text: bot.role || "Bot" }),
       ]), button("Editar", () => edit(bot))]),
-      button("+ Adicionar subordinado", () => edit(null, { manager: bot.id }), "lt-link"),
+      h("div", { class: "lt-actions" }, [
+        button("+ Adicionar subordinado", () => edit(null, { manager: bot.id }), "lt-link"),
+        missions && bot.projects.length ? button("Nova missão", () => missions.open("missions")) : null,
+      ]),
       data,
       h("h4", { text: "Instruções" }),
       h("p", { class: "lt-brief", text: bot.instructions || "Edite o perfil para definir as responsabilidades deste bot." }),
@@ -271,6 +344,9 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
     detail.append(button("Remover bot", () => confirmRemoval(bot), "lt-danger"));
   }
   function render() {
+    missions?.stop();
+    markTab("team");
+    tree.classList.remove("lm-side");
     editing = dirty = false;
     add.hidden = false;
     notice("");
@@ -298,7 +374,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
   }
   return {
     open,
-    members: () => team,
+    members: () => people,
     showMember(id) {
       if (byId(id)) selected = id;
       open();
@@ -307,6 +383,7 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
       for (const old of doc.querySelectorAll("#lipp-bots-launcher, #lipp-bots")) old.remove();
       accept(await store.load());
       unsubscribe = store.subscribe(accept);
+      if (request && !privateMode() && team.some((m) => m.projects.length)) connectedRequest("links").catch(() => {});
     },
     mount(slot) {
       if (privateMode() || !slot) {
