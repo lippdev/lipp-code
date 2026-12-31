@@ -12,9 +12,14 @@ import { pack } from "./tools/desktop/bundle.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
 
+async function writeStyles(target) {
+  const styles = await Promise.all(["content.css", "bots.css"].map((name) => readFile(join(root, "src/styles", name), "utf8")));
+  await writeFile(join(target, "content.css"), styles.join("\n"));
+}
+
 async function copyStatic() {
   await cp(join(root, "manifest.json"), join(dist, "manifest.json"));
-  await cp(join(root, "src/styles/content.css"), join(dist, "content.css"));
+  await writeStyles(dist);
   await cp(join(root, "assets"), join(dist, "assets"), { recursive: true });
   await cp(join(root, "icons"), join(dist, "icons"), { recursive: true, filter: (src) => !src.endsWith(".svg") });
 }
@@ -49,7 +54,7 @@ async function buildDesktop() {
     inject: [join(root, "src/desktop/chrome.js")],
     define: { __T3PLUS_VERSION__: JSON.stringify(version) },
   });
-  await cp(join(root, "src/styles/content.css"), join(payload, "content.css"));
+  await writeStyles(payload);
   await cp(join(root, "assets"), join(payload, "assets"), { recursive: true });
   const files = {};
   for (const entry of await readdir(payload, { recursive: true, withFileTypes: true })) {

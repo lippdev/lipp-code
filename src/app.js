@@ -2,6 +2,7 @@ import { createAppearancePanel, ensurePanelMounted, findAppearanceContainer } fr
 import { SETTINGS_ROUTE, createSettingsNavItem, findSettingsNavAnchor, findSettingsPage } from "./settingsSection.js";
 import {
   classifyBotsWithFallback,
+  isTopLevelThread,
   clearBotDecoration,
   decorateBotRows,
   syncBotChildRows,
@@ -43,6 +44,7 @@ import { rainTile, themeOf, withTheme } from "./themes.js";
 import { parseHex, uiColors } from "./uiAccent.js";
 import { dataUrlToBlob, prepareImageFile } from "./imageStore.js";
 import { createProfileBar } from "./profileBar.js";
+import { createBotWorkspace } from "./botWorkspace.js";
 import {
   ALL_PROFILE_ID,
   normalizeProfileView,
@@ -136,6 +138,9 @@ export function createT3Plus(deps) {
   // Whether the last check saw the new-thread page's centered composer.
   let heroShown = false;
   let lastScan = null;
+  let linkedBots = new Map();
+  let linkedPrefs = {};
+  const displayPrefs = () => linkedBots.size ? { ...state.botPrefs, ...linkedPrefs } : state.botPrefs;
   let lastRecordedThread = null;
   let pendingSettle = null;
   let settleTimer = null;
@@ -165,7 +170,7 @@ export function createT3Plus(deps) {
     const marker = state.botMarker;
     const keys = new Set([...routineKeys(state.botFeed), ...Object.keys(state.knownBots), ...Object.keys(state.botPrefs)].filter((key) => !isGoneBot(key)));
     const isRoutine = routineMatcher(state.botFeed);
-    return [...keys].sort().map((key) => {
+    return [...keys].filter((key) => !linkedBots.has(key)).sort().map((key) => {
       const title = state.knownBots[key]?.title ?? "";
       // Routines without the marker are named after their schedule (or their title).
       const routine = isRoutine(key);
@@ -404,9 +409,12 @@ export function createT3Plus(deps) {
     rememberProjects(scan);
     const { sidebar } = state.settings;
 
+    const routine = routineMatcher(state.botFeed);
     const { bots, marker } = sidebar.bots
-      ? classifyBotsWithFallback(scan, state.loaded.config.botMarker, routineMatcher(state.botFeed))
+      ? classifyBotsWithFallback(scan, state.loaded.config.botMarker, (key) => linkedBots.get(key)?.name ?? routine(key))
       : { bots: [], marker: state.loaded.config.botMarker };
+    for (const bot of bots) if (linkedBots.has(bot.key)) bot.titleLabel = linkedBots.get(bot.key).name;
+    const prefs = displayPrefs();
     state.botMarker = marker;
     state.bots = bots;
     const shown = demoBots(bots);
@@ -433,17 +441,17 @@ export function createT3Plus(deps) {
       // The Assistant's second line is its threads' summary (syncAssistantGroup, below), not a status line.
       // T3's rows of routines the group draws itself stay decorated while hidden,
       // so one that starts running shows in Working already dressed.
-      decorateBotRows(doc, scan, shown, state.botPrefs, (key) => botSummaryText(state.botFeed, key, bots.find((bot) => bot.key === key)), {
+      decorateBotRows(doc, scan, shown, prefs, (key) => botSummaryText(state.botFeed, key, bots.find((bot) => bot.key === key)), {
         ownedSecondLine: new Set(plan ? [plan.header.key] : []),
       });
       syncBotChildRows(doc, scan, shown, collapsedBotChildren, () => watcher.schedule());
-      rememberBots(bots);
+      rememberBots(bots.filter((bot) => !linkedBots.has(bot.key)));
     } else {
       clearBotDecoration(inner);
     }
 
     const activeBot = shown.find((bot) => bot.key === routeKey) ?? null;
-    decorateBotBreadcrumb(doc, activeBot ? { ...activeBot, prefs: state.botPrefs[activeBot.key] } : null);
+    decorateBotBreadcrumb(doc, activeBot ? { ...activeBot, prefs: prefs[activeBot.key] } : null);
     syncHoverCards();
     const groupVisible = Boolean(plan) && isProfileMember(profile, plan.header.key, { thread: plan.header.thread, bot: true });
     const visibility = mergeGroupVisibility(
@@ -460,7 +468,7 @@ export function createT3Plus(deps) {
       list: plan ? findThreadList(inner, scan) : null,
       plan,
       visible: groupVisible,
-      botPrefs: state.botPrefs,
+      botPrefs: prefs,
       text: groupText,
       onToggle: actions.toggleAssistant,
       onToggleRoutines: actions.toggleRoutines,
@@ -567,7 +575,7 @@ export function createT3Plus(deps) {
 
   function syncHoverCards() {
     if (!state.settings.sidebar.bots || !state.bots.length) return;
-    decorateBotHoverCards(doc, new Map(demoBots(state.bots).map((b) => [b.thread.title.trim(), b])), state.botPrefs);
+    decorateBotHoverCards(doc, new Map(demoBots(state.bots).map((b) => [b.thread.title.trim(), b])), displayPrefs());
     demo.applyPopups();
   }
 
@@ -901,6 +909,8 @@ export function createT3Plus(deps) {
       win.console?.warn?.("Lipp Code: found a composer editor without T3's surface/body hooks. Update src/config.js selectors.");
     }
     syncSidebar(profile);
+    const threadSidebar = findSidebarInner(doc) ?? doc.querySelector(T3_SELECTORS.newThreadButton)?.closest(T3_SELECTORS.sidebarInner);
+    workspace.mount(bar.element.isConnected ? { parent: bar.element.parentElement, before: bar.element } : findProfileBarSlot(threadSidebar));
     if (state.group) assistantHome.sync();
     else assistantHome.stop();
     syncCompactHeader();
@@ -977,6 +987,7 @@ export function createT3Plus(deps) {
   }
 
   const actions = {
+    openBots: () => workspace.open(),
     /** Moves a project into a profile (null: back to what t3plus.json says). */
     setProjectProfile: (key, profileId) => assignProject(key, profileId),
     setEnabled: (enabled) => persist(gradient({ enabled })),
@@ -1195,6 +1206,23 @@ export function createT3Plus(deps) {
   const floatingPreview = createFloatingPreview({ win, doc });
 
   const bar = createProfileBar(doc, actions);
+  const workspace = createBotWorkspace(doc, {
+    store: botStore.team,
+    privateMode: demoOn,
+    getLegacy: botsForPanel,
+    getThreads: () => {
+      const currentKey = threadKeyFromPath(routePath(win));
+      return (lastScan?.threads ?? []).filter(isTopLevelThread).map(({ key, title, projectKey, ariaLabel }) =>
+        ({ key, title, projectKey, ariaLabel, current: key === currentKey }));
+    },
+    openThread: (key) => openThread(key, { navigate: true }),
+    changed(team) {
+      linkedBots = new Map(team.filter((m) => m.thread).map((m) => [m.thread, m]));
+      linkedPrefs = Object.fromEntries([...linkedBots].map(([key, m]) => [key, { shape: m.shape, color: m.color }]));
+      panelStale = true;
+      watcher.schedule();
+    },
+  });
   // Streaming chat text lands inside T3's message list, which holds nothing
   // dither-code decorates or measures: those mutations never schedule a check.
   let timeline = null;
@@ -1294,6 +1322,7 @@ export function createT3Plus(deps) {
         groupViewStore.load(),
       ]);
       Object.assign(state, { settings, image, view, botPrefs, knownBots, local, groupView });
+      await workspace.start();
       if (projectProfileStore) {
         const [assignments, knownProjects] = await Promise.all([projectProfileStore.load(), projectProfileStore.loadKnown()]);
         Object.assign(state, { projectAssignments: assignments, knownProjects });
@@ -1403,6 +1432,7 @@ export function createT3Plus(deps) {
     stop() {
       clearPendingSettle();
       watcher.stop();
+      workspace.stop();
       floatingPreview.stop();
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
       panel.element.remove();

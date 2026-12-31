@@ -5,6 +5,30 @@ Choose **OLED**, **Glass** or **Dither** under **Settings → Lipp Code**.
 Dither uses static pixel rain along the outer edges and keeps the reading area clear.
 The Codex widget follows the selected account. Open **Usage → Limits** to refresh its history.
 
+## Bots and reporting lines
+
+Open **Bots** above the sidebar's thread list or **Settings → Lipp Code → Bots → Gerenciar bots**.
+Use **Criar Chief of Staff** for a coordinator with editable instructions, or **+ Criar bot**
+for a blank profile. Select someone in the chart and choose **Adicionar subordinado**
+to start a direct report. Change **Responde a** to move a branch. Removing a bot
+promotes its direct reports one level and preserves T3 conversations and tasks.
+
+Link a top-level conversation from the sidebar or use **Vincular conversa atual**.
+Linked profiles can show their own local name and face without renaming a T3 thread.
+The old title markers still work. Select a marked conversation under **Bots das conversas**
+to add it to the chart. Screenshot mode hides the directory.
+
+**Copiar e iniciar conversa** opens T3's new-thread flow with the briefing on your
+clipboard. Select the model in T3, paste the briefing and send it. For an existing
+conversation use **Copiar e abrir conversa**. The briefing includes the bot's manager
+and direct reports. Reporting lines do not grant permissions or trigger delegation.
+To request a recurring task, choose a frequency, save and use **Copiar pedido de
+agendamento**. Review and send the request in T3. Profile changes do not create,
+edit or cancel scheduled tasks. Manage existing schedules in T3.
+
+Profiles stay in local storage and are included in manual settings exports, including
+instructions and thread references. They are excluded from Chrome Sync.
+
 ## Install or refresh the desktop frontend
 
 From this checkout with Node 20 or later, run each command in order.

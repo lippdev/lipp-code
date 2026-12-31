@@ -270,9 +270,7 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
       row({ title: "Usage page limits", description: "Show provider limits on the Usage page.", control: usageLimitsToggle }),
       row({ title: "Usage page charts", description: "Show pixel charts on the Usage page.", control: usageChartsToggle }),
       row({ title: "Predicted resets", description: "Mark announced Codex and Claude resets on the graphs. Asks public reset trackers.", control: predictedResetsToggle }),
-      row({ title: "Backup", description: desktop
-        ? "Settings stay in this app. To bring them over from the browser extension, export a file there and import it here."
-        : "Export your settings to a local backup or restore a previous backup.", control: [exportButton, importButton, importFile] }),
+      row({ title: "Backup", description: "Local exports include bot profiles, instructions and conversation links. Keep the file private.", control: [exportButton, importButton, importFile] }),
       row({ title: "Reset", description: "Restore OLED and the default appearance settings.", control: resetButton }),
     ]),
   ]);
@@ -280,8 +278,9 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
   const botsList = h("div", { class: "t3plus-bots" });
   const botsEmpty = h("p", { class: "t3plus-row-desc t3plus-bots-empty" });
   const botStatus = h("p", { class: "t3plus-status", role: "status", "aria-live": "polite" });
+  const manageBots = button("Gerenciar bots", () => actions.openBots());
   const botsCard = h("div", { class: "t3plus-card" }, [
-    row({ title: "Bots", description: "A shape and a color for each bot.", extra: h("div", {}, [botsEmpty, botsList, botStatus]) }),
+    row({ title: "Bots", description: "Crie perfis e defina quem responde a quem no organograma.", control: manageBots, extra: h("div", {}, [botsEmpty, botsList, botStatus]) }),
   ]);
 
   const botEditors = new Map();
@@ -620,14 +619,11 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
     routineGroup.hidden = !(settings.routines.groupRules.length || (state.routineGroups ?? []).length);
 
     const bots = state.bots ?? [];
-    const marker = state.botMarker;
-    setText(botsEmpty, bots.length
-      ? ""
-      : `No bots yet. In T3, rename a thread so its title starts with ${marker} (for example "${marker} Orchestrator") and pin it. It appears here after it shows in the sidebar.`);
-    botsEmpty.hidden = bots.length > 0;
+    setText(botsEmpty, settings.demo.enabled ? "Desative o modo de captura para gerenciar os bots." : "");
+    botsEmpty.hidden = !settings.demo.enabled;
+    manageBots.disabled = settings.demo.enabled;
     updateBots(bots);
     setText(botStatus, state.botMessage);
-    botsGroup.hidden = bots.length === 0;
     syncChoices();
   }
 

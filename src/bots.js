@@ -14,6 +14,7 @@ import {
 import { syncAttr } from "./dom.js";
 import { createKeyStore, subscribeKey } from "./storage.js";
 import { THREAD_KEY } from "./threadKey.js";
+import { normalizeTeam } from "./botTeam.js";
 
 // Bot threads: top-level thread rows whose title carries the exact marker
 // token (default [[dither-code:bot:v1]], or the older [[t3plus:bot:v1]]) as its first or last whitespace-separated
@@ -162,6 +163,7 @@ export function createBotStore(area, changedEvent) {
   const prefs = createKeyStore(area, changedEvent, key, normalizeBotPrefsMap);
   const { load } = prefs;
   return {
+    team: createKeyStore(area, changedEvent, STORAGE_KEYS.botTeam, normalizeTeam),
     load,
     async update(botKey, patch) {
       const all = await load();

@@ -101,7 +101,7 @@ test("a marked bot row is decorated in place; untagged rows and row order are un
   app.stop();
 });
 
-test("the profile strip is the only element dither-code adds to the sidebar, between T3's search and its list", async () => {
+test("the bot launcher and profile strip sit between T3's search and its list", async () => {
   const dom = createDom("/env1/a1", cardSidebarHtml());
   const doc = dom.window.document;
   const { app } = createApp(dom, undefined, { remote: createFakeRemote(SAMPLE_CONFIG) });
@@ -110,8 +110,8 @@ test("the profile strip is the only element dither-code adds to the sidebar, bet
 
   const inner = doc.querySelector('[data-slot="sidebar-inner"]');
   const strip = doc.getElementById(T3PLUS.profileBarId);
-  assert.deepEqual([...inner.children].map((el) => el.id), ["t3-topbar", "t3-search", T3PLUS.profileBarId, "t3-scroll", "t3-footer"]);
-  assert.equal(strip.previousElementSibling.id, "t3-search");
+  assert.deepEqual([...inner.children].map((el) => el.id), ["t3-topbar", "t3-search", "lipp-bots-launcher", T3PLUS.profileBarId, "t3-scroll", "t3-footer"]);
+  assert.equal(strip.previousElementSibling.id, "lipp-bots-launcher");
   assert.equal(strip.nextElementSibling.id, "t3-scroll");
 
   // One row: the tabs and the tiny source button. No bot shelf, avatars or extra rows.
@@ -121,7 +121,7 @@ test("the profile strip is the only element dither-code adds to the sidebar, bet
   assert.equal(strip.querySelectorAll("button").length, tabs.length + 1);
   assert.equal(doc.querySelectorAll(".t3plus-bot-shelf, [data-bot-key]").length, 0);
 
-  // Nothing else dither-code puts in the sidebar besides the strip and the bot row's own avatar.
+  // No duplicate legacy decoration beyond the strip and the bot row's own avatar.
   const extras = [...inner.querySelectorAll(`[${T3PLUS.ownedAttr}], [id^="t3plus"], [class*="t3plus"]`)].filter((el) => !strip.contains(el));
   assert.deepEqual(extras.map((el) => el.className), ["t3plus-bot-avatar"]);
   for (const el of extras) assert.equal(el.closest("[data-sidebar-row]").getAttribute("data-sidebar-row"), "env1:bot1");
@@ -236,7 +236,8 @@ for (const [shape, wrap] of Object.entries(SIDEBAR_SHAPES)) {
       const display = (selector) => dom.window.getComputedStyle(doc.querySelector(selector)).display;
       const bar = doc.getElementById(T3PLUS.profileBarId);
       assert.ok(bar, "profile strip mounted");
-      assert.equal(bar.previousElementSibling?.id, "search-row", "strip follows the search row");
+      assert.equal(bar.previousElementSibling?.id, "lipp-bots-launcher");
+      assert.equal(bar.previousElementSibling.previousElementSibling?.id, "search-row");
       assert.equal(bar.nextElementSibling?.id, "scroll-root", "strip sits right above the scroll area");
       assert.equal(doc.getElementById("logo-row").hasAttribute(T3PLUS.logoRowAttr), true);
       assert.equal(display("#logo-row"), "none", "logo row hidden");

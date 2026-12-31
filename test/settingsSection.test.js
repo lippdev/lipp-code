@@ -146,7 +146,7 @@ test("legacy wallpapers fall back to OLED, and Usage graphs reports mixed state"
   app.stop();
 });
 
-test("empty optional settings groups stay hidden", async () => {
+test("Bots remains available for the first profile while empty routine groups stay hidden", async () => {
   const storage = createFakeChromeStorage();
   await storage.area.set({ [STORAGE_KEYS.settings]: { routines: { groupRules: [] } } });
   const dom = createDom("/settings/appearance", SETTINGS_HTML);
@@ -155,7 +155,7 @@ test("empty optional settings groups stay hidden", async () => {
   click(dom, navButton(dom.window.document));
   const panel = dom.window.document.getElementById(T3PLUS.panelId);
   const groups = [...panel.querySelectorAll(".t3plus-settings-group")];
-  assert.equal(groups.find((group) => group.querySelector("summary")?.textContent === "Bots").hidden, true);
+  assert.equal(groups.find((group) => group.querySelector("summary")?.textContent === "Bots").hidden, false);
   assert.equal(groups.find((group) => group.querySelector("summary")?.textContent === "Routine groups").hidden, true);
   assert.match(panel.textContent, /To start, choose Local override/);
   app.stop();

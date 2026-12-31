@@ -259,6 +259,8 @@ export const STORAGE_KEYS = Object.freeze({
   configLocal: "t3plus.config.local.v1",
   /** Per-bot presentation: shape and color. */
   bots: "t3plus.bots.v1",
+  /** Local bot profiles and reporting lines. Instructions stay out of Chrome Sync. */
+  botTeam: "lipp.botTeam.v1",
   /** Bot threads seen in the sidebar, so Settings can list them. */
   knownBots: "t3plus.knownBots.v1",
   /** Last good copy of t3plus-bots.json (latest message per bot). */
