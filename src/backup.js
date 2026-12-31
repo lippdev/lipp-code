@@ -20,7 +20,7 @@ import { STORAGE_KEYS } from "./config.js";
 /** Preferences mirrored to Chrome Sync: small, user-made, worth keeping. */
 export const SYNCED_KEYS = Object.freeze([STORAGE_KEYS.settings, STORAGE_KEYS.bots, STORAGE_KEYS.profileView, STORAGE_KEYS.configLocal, STORAGE_KEYS.projectProfiles]);
 /** Everything in an export. Caches are left out (they refill from the server). */
-export const EXPORTED_KEYS = Object.freeze([...SYNCED_KEYS, STORAGE_KEYS.image, STORAGE_KEYS.knownBots, STORAGE_KEYS.knownProjects, STORAGE_KEYS.botTeam, STORAGE_KEYS.projectPresets]);
+export const EXPORTED_KEYS = Object.freeze([...SYNCED_KEYS, STORAGE_KEYS.image, STORAGE_KEYS.knownBots, STORAGE_KEYS.knownProjects, STORAGE_KEYS.botTeam, STORAGE_KEYS.projectPresets, STORAGE_KEYS.activityView]);
 /** chrome.storage.sync allows 8 KB per item; larger values stay local only. */
 const SYNC_ITEM_LIMIT = 7600;
 

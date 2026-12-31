@@ -44,6 +44,7 @@ import { rainTile, themeOf, withTheme } from "./themes.js";
 import { parseHex, uiColors } from "./uiAccent.js";
 import { dataUrlToBlob, prepareImageFile } from "./imageStore.js";
 import { createProfileBar } from "./profileBar.js";
+import { createActivitySidebar } from "./activitySidebar.js";
 import { createProjectFilter } from "./projectFilter.js";
 import { createBotWorkspace } from "./botWorkspace.js";
 import {
@@ -914,7 +915,15 @@ export function createT3Plus(deps) {
     const threadSidebar = findSidebarInner(doc) ?? doc.querySelector(T3_SELECTORS.newThreadButton)?.closest(T3_SELECTORS.sidebarInner);
     const slot = bar.element.isConnected ? { parent: bar.element.parentElement, before: bar.element } : findProfileBarSlot(threadSidebar);
     projectFilter?.mount(lastScan ? slot : null);
-    workspace.mount(projectFilter?.element.isConnected ? { parent: slot.parent, before: projectFilter.element } : slot);
+    const toolsSlot = projectFilter?.element.isConnected ? { parent: slot.parent, before: projectFilter.element } : slot;
+    const useActivity = activitySidebar?.sync({
+      slot: toolsSlot, inner: threadSidebar, scan: lastScan, privateMode: demoOn(),
+      botsEnabled: state.settings.sidebar.bots,
+      team: state.settings.sidebar.bots ? workspace.members() : [],
+      bots: state.bots, prefs: displayPrefs(), marker: state.botMarker,
+      current: threadKeyFromPath(routePath(win)),
+    });
+    workspace.mount(useActivity ? null : toolsSlot);
     if (state.group) assistantHome.sync();
     else assistantHome.stop();
     syncCompactHeader();
@@ -1232,6 +1241,13 @@ export function createT3Plus(deps) {
       watcher.schedule();
     },
   });
+  const activitySidebar = deps.activityStore && createActivitySidebar(doc, {
+    store: deps.activityStore,
+    changed: () => watcher.schedule(),
+    open: key => openFromStandIn(() => openThread(key, { navigate: true })),
+    bots: create => workspace.open(create),
+    member: id => workspace.showMember(id),
+  });
   // Streaming chat text lands inside T3's message list, which holds nothing
   // dither-code decorates or measures: those mutations never schedule a check.
   let timeline = null;
@@ -1331,7 +1347,7 @@ export function createT3Plus(deps) {
         groupViewStore.load(),
       ]);
       Object.assign(state, { settings, image, view, botPrefs, knownBots, local, groupView });
-      await Promise.all([workspace.start(), projectFilter?.start()]);
+      await Promise.all([workspace.start(), projectFilter?.start(), activitySidebar?.start()]);
       if (projectProfileStore) {
         const [assignments, knownProjects] = await Promise.all([projectProfileStore.load(), projectProfileStore.loadKnown()]);
         Object.assign(state, { projectAssignments: assignments, knownProjects });
@@ -1441,6 +1457,7 @@ export function createT3Plus(deps) {
     stop() {
       clearPendingSettle();
       watcher.stop();
+      activitySidebar?.stop();
       projectFilter?.stop();
       workspace.stop();
       floatingPreview.stop();

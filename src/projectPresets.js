@@ -28,7 +28,7 @@ function timestamp(value) {
 }
 
 // A visit or a rename alone isn't work. Prefer prompts and runs over generic timestamps.
-function activity(thread) {
+export function activity(thread) {
   const run = thread?.latestRun;
   return Math.max(timestamp(thread?.latestUserMessageAt), timestamp(run?.startedAt), timestamp(run?.completedAt))
     || timestamp(thread?.updatedAt) || timestamp(thread?.createdAt);
@@ -44,6 +44,9 @@ export function projectIndex(scan) {
   const physical = new Map();
   const aliases = new Map();
   const rows = new Map();
+  const details = new Map();
+  const collapsed = new Map();
+  const pinned = new Set();
   function add(key, label, at) {
     if (!key) return;
     const previous = projects.get(key);
@@ -58,7 +61,10 @@ export function projectIndex(scan) {
     const props = propsOf(folder.row, p => p.group?.projectKey === key);
     const label = props?.group.displayName || folderLabel(folder.row, key);
     let at = 0;
-    for (const thread of props?.hiddenThreads ?? []) at = Math.max(at, activity(thread));
+    for (const thread of props?.hiddenThreads ?? []) {
+      at = Math.max(at, activity(thread));
+      if (thread.environmentId && thread.id) collapsed.set(thread, key);
+    }
     add(key, label, at);
     for (const member of props?.group.memberProjects ?? []) {
       const id = ref(member.environmentId, member.projectId ?? member.id);
@@ -72,11 +78,13 @@ export function projectIndex(scan) {
     const key = item.folderKey || physical.get(ref(thread?.environmentId, thread?.projectId))
       || props?.project?.projectKey || aliases.get(fold(label)) || label;
     rows.set(item, key);
+    details.set(item, thread);
+    if (props?.isPinned || props?.section === "pinned") pinned.add(item);
     if (!key) continue;
     const at = activity(thread) || timestamp(item.row.querySelector("time[datetime]")?.getAttribute("datetime"));
     add(key, label || key, at);
   }
-  return { projects, rows };
+  return { projects, rows, details, collapsed, pinned };
 }
 
 export function selection(index, state, now) {

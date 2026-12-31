@@ -28,7 +28,7 @@ export function findSidebarInner(doc) {
 export function findProfileBarSlot(inner) {
   const content = inner?.querySelector(T3_SELECTORS.sidebarContent);
   if (!content) return null;
-  const isBar = (el) => el?.id === T3PLUS.profileBarId || el?.id === "lipp-bots-launcher" || el?.id === "lipp-project-filter";
+  const isBar = (el) => el?.id === T3PLUS.profileBarId || el?.id === "lipp-bots-launcher" || el?.id === "lipp-project-filter" || el?.id === "lipp-activity-tools";
   const previous = (el) => {
     let prev = el.previousElementSibling;
     while (isBar(prev)) prev = prev.previousElementSibling;

@@ -298,6 +298,11 @@ export function createBotWorkspace(doc, { store, getThreads, getLegacy, openThre
   }
   return {
     open,
+    members: () => team,
+    showMember(id) {
+      if (byId(id)) selected = id;
+      open();
+    },
     async start() {
       for (const old of doc.querySelectorAll("#lipp-bots-launcher, #lipp-bots")) old.remove();
       accept(await store.load());

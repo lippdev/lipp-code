@@ -5,9 +5,22 @@ Choose **OLED**, **Glass** or **Dither** under **Settings → Lipp Code**.
 Dither uses static pixel rain along the outer edges and keeps the reading area clear.
 The Codex widget follows the selected account. Open **Usage → Limits** to refresh its history.
 
+## Activity sidebar
+
+Use the top row to switch between requests and running work, **Atividade**,
+chronological history and the native **Boring Sidebar** (folder icon). The
+last two buttons open the team directory and create a bot. The active view and
+collapsed groups are saved locally. Select a bot avatar to open its conversation
+or, if it has no linked thread, its profile.
+
+Activity groups use the threads available in T3, including hidden threads exposed
+by collapsed project folders on desktop. Switch to the folder icon for native
+project actions, reordering and loading older conversations. Screenshot mode
+restores the native list automatically.
+
 ## Project filters
 
-Open **Projetos** under **Bots** in the sidebar. **Últimos 3 dias** and **Últimos 7 dias**
+Open **Projetos** below the toolbar in the sidebar. **Últimos 3 dias** and **Últimos 7 dias**
 show whole projects with recent thread activity over the past 72 or 168 hours.
 In T3 Desktop the filter also reads threads in collapsed Boring Sidebar folders.
 Opening a thread alone does not count as work. Projects with no activity timestamp
@@ -21,7 +34,7 @@ narrows what T3 lists, so select all projects in T3 first.
 
 ## Bots and reporting lines
 
-Open **Bots** above the sidebar's thread list or **Settings → Lipp Code → Bots → Gerenciar bots**.
+Open **Bots** using the organization chart icon or **Settings → Lipp Code → Bots → Gerenciar bots**.
 Use **Criar Chief of Staff** for a coordinator with editable instructions, or **+ Criar bot**
 for a blank profile. Select someone in the chart and choose **Adicionar subordinado**
 to start a direct report. Change **Responde a** to move a branch. Removing a bot
