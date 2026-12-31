@@ -127,7 +127,7 @@ test("the background worker fetches only the configured endpoint, without creden
   assert.deepEqual(await fetchConfig("https://evil.example/t3plus.json", fakeFetch), {
     ok: false,
     status: 0,
-    error: "URL is not a configured dither-code endpoint.",
+    error: "URL is not a configured Lipp Code endpoint.",
   });
   assert.equal(seen.length, 0);
   const ok = await fetchConfig(CONFIG_ENDPOINT, fakeFetch);

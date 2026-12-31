@@ -166,7 +166,7 @@ export function createBotStore(area, changedEvent) {
     async update(botKey, patch) {
       const all = await load();
       if (!all[botKey] && Object.keys(all).length >= BOT_LIMITS.maxBots) {
-        throw new Error(`dither-code keeps settings for at most ${BOT_LIMITS.maxBots} bots. Forget one first.`);
+        throw new Error(`Lipp Code keeps settings for at most ${BOT_LIMITS.maxBots} bots. Forget one first.`);
       }
       all[botKey] = normalizeBotPrefs({ ...all[botKey], ...patch }, botKey);
       await area.set({ [key]: all });
@@ -359,7 +359,7 @@ export function decorateBotRows(doc, scan, bots, prefsByKey, previewFor = () => 
     const preview = ownedSecondLine.has(bot.key) ? "" : previewFor(bot.key);
     syncAttr(row, T3PLUS.botAttr, bot.status);
     syncAttr(row, T3PLUS.botToneAttr, botTitleTone(titleEl));
-    syncAttr(row, "aria-description", preview ? `dither-code bot: ${view.label}. ${preview}` : `dither-code bot: ${view.label}`);
+    syncAttr(row, "aria-description", preview ? `Lipp Code bot: ${view.label}. ${preview}` : `Lipp Code bot: ${view.label}`);
     markBotLayout(row, titleEl, view.label);
 
     let avatar = [...row.children].find((child) => child.classList?.contains("t3plus-bot-avatar"));

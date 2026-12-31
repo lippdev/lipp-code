@@ -1,3 +1,30 @@
+# Lipp Code
+
+Custom T3 Code frontend based on [dither-code](https://github.com/alextyhwang/dither-code).
+Choose **OLED**, **Glass** or **Dither** under **Settings → Lipp Code**.
+Dither uses static pixel rain along the outer edges and keeps the reading area clear.
+The Codex widget follows the selected account. Open **Usage → Limits** to refresh its history.
+
+## Install or refresh the desktop frontend
+
+From this checkout with Node 20 or later, run each command in order.
+
+```sh
+npm ci
+npm run build:desktop
+node dist-desktop/stamp.mjs
+```
+
+Select the printed folder in **View → Use Custom Frontend**. A custom frontend
+has access to your conversations and can run commands on connected computers.
+Use **View → Restore Bundled Frontend** to switch back.
+
+The upstream installer replaces this fork. The instructions below describe the
+original project and are retained for reference.
+
+<details>
+<summary>Upstream documentation and attribution</summary>
+
 # dither-code
 
 [![Latest release](https://img.shields.io/github/v/release/alextyhwang/dither-code?display_name=tag&sort=semver&color=766dff)](https://github.com/alextyhwang/dither-code/releases/latest)
@@ -112,3 +139,5 @@ additional operational references cover the
 [PolyForm Noncommercial 1.0.0](LICENSE) permits noncommercial use, forks, and changes. Shared copies
 must keep every `Required Notice:` line from [LICENSE](LICENSE). Commercial use requires separate
 permission.
+
+</details>

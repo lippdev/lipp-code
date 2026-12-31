@@ -13,10 +13,10 @@ import { CONFIG_SOURCES } from "./remoteConfig.js";
  */
 export function createProfileBar(doc, actions) {
   const h = createBuilder(doc);
-  const tabs = h("div", { class: "t3plus-profile-tabs", role: "group", "aria-label": "dither-code profiles" });
-  const status = h("button", { type: "button", class: "t3plus-profile-status", "aria-label": "dither-code profile source" });
+  const tabs = h("div", { class: "t3plus-profile-tabs", role: "group", "aria-label": "Lipp Code profiles" });
+  const status = h("button", { type: "button", class: "t3plus-profile-status", "aria-label": "Lipp Code profile source" });
   status.addEventListener("click", () => actions.refreshConfig());
-  const element = h("nav", { id: T3PLUS.profileBarId, class: "t3plus-profilebar", "aria-label": "dither-code" }, [
+  const element = h("nav", { id: T3PLUS.profileBarId, class: "t3plus-profilebar", "aria-label": "Lipp Code" }, [
     h("div", { class: "t3plus-profilebar-row" }, [tabs, status]),
   ]);
 

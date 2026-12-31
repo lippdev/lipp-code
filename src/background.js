@@ -40,7 +40,7 @@ export async function fetchCalendar(fetchImpl = fetch) {
 
 /** One anonymous read-only feed from FETCH_ENDPOINTS. */
 export async function fetchConfig(url, fetchImpl = fetch) {
-  if (!FETCH_ENDPOINTS.includes(url)) return { ok: false, status: 0, error: "URL is not a configured dither-code endpoint." };
+  if (!FETCH_ENDPOINTS.includes(url)) return { ok: false, status: 0, error: "URL is not a configured Lipp Code endpoint." };
   try {
     const response = await fetchImpl(url, { cache: "no-store", credentials: "omit", redirect: "error" });
     if (!response.ok) return { ok: false, status: response.status };

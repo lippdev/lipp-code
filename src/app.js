@@ -38,7 +38,7 @@ import { providerKind } from "./homeData.js";
 import { createDomWatcher } from "./domWatcher.js";
 import { createFloatingPreview } from "./floatingPreview.js";
 import { computeComposerTheme } from "./gradient.js";
-import { withTheme } from "./themes.js";
+import { rainTile, themeOf, withTheme } from "./themes.js";
 import { parseHex, uiColors } from "./uiAccent.js";
 import { dataUrlToBlob, prepareImageFile } from "./imageStore.js";
 import { createProfileBar } from "./profileBar.js";
@@ -140,7 +140,7 @@ export function createT3Plus(deps) {
   let settleTimer = null;
   const unsubscribers = [];
   /** For storage writes and reloads nothing waits on: the failure is logged and the page keeps its current state. */
-  const warnStorage = (error) => win.console?.warn?.("dither-code: could not read or write extension storage", error);
+  const warnStorage = (error) => win.console?.warn?.("Lipp Code: could not read or write extension storage", error);
 
   function resolveImageUrl() {
     const { imageSource } = state.settings.composerGradient;
@@ -260,6 +260,13 @@ export function createT3Plus(deps) {
   }
 
   function render() {
+    const style = themeOf(state.settings);
+    const enabled = state.settings.composerGradient.enabled;
+    state.settings = withTheme(state.settings, style);
+    state.settings.composerGradient.enabled = enabled;
+    const root = doc.documentElement;
+    if (root.dataset.lippStyle !== style) root.dataset.lippStyle = style;
+    if (!root.style.getPropertyValue("--lipp-rain")) root.style.setProperty("--lipp-rain", rainTile());
     state.imageUrl = resolveImageUrl();
     applyComposerTheme(doc, computeComposerTheme(state.settings, state.imageUrl));
     syncUiAccent();
@@ -890,7 +897,7 @@ export function createT3Plus(deps) {
     syncBackdropHosts(doc, state.settings.composerGradient.enabled);
     if (result.orphanEditors > 0 && !warnedOrphans) {
       warnedOrphans = true;
-      win.console?.warn?.("dither-code: found a composer editor without T3's surface/body hooks. Update src/config.js selectors.");
+      win.console?.warn?.("Lipp Code: found a composer editor without T3's surface/body hooks. Update src/config.js selectors.");
     }
     syncSidebar(profile);
     if (state.group) assistantHome.sync();
@@ -1029,12 +1036,12 @@ export function createT3Plus(deps) {
         const url = win.URL.createObjectURL(blob);
         const link = doc.createElement("a");
         link.href = url;
-        link.download = `dither-code-settings-${new Date().toISOString().slice(0, 10)}.json`;
+        link.download = `lipp-code-settings-${new Date().toISOString().slice(0, 10)}.json`;
         doc.body.append(link);
         link.click();
         link.remove();
         win.setTimeout(() => win.URL.revokeObjectURL(url), 5000);
-        state.message = "Exported your dither-code settings.";
+        state.message = "Exported your Lipp Code settings.";
       } catch (error) {
         state.message = error instanceof Error ? error.message : "Could not export.";
       }
@@ -1054,7 +1061,7 @@ export function createT3Plus(deps) {
     async reset() {
       await saveQueue.catch(() => {}); // wait for pending saves; a failure was already logged
       state.settings = await settingsStore.reset();
-      state.message = "dither-code appearance reset.";
+      state.message = "Lipp Code appearance reset.";
       render();
     },
 
@@ -1428,6 +1435,8 @@ export function createT3Plus(deps) {
       syncComposerSurfaces(doc, false);
       clearGlassMaterial(doc);
       syncBackdropHosts(doc, false);
+      delete doc.documentElement.dataset.lippStyle;
+      doc.documentElement.style.removeProperty("--lipp-rain");
       deps.backdropRenderer?.clear();
       uiAccentKey = "";
       paintUiAccent(null);

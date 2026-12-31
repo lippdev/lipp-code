@@ -78,7 +78,7 @@ test("a visible tab gets a notice and reloads when it is next hidden, or on Relo
   p.ticks[0]();
   assert.equal(p.win.location.reloads, 0);
   const notice = p.doc.querySelector("[data-t3plus-update-notice]");
-  assert.match(notice.textContent, /dither-code was updated/);
+  assert.match(notice.textContent, /Lipp Code was updated/);
   notice.querySelector("button").click();
   assert.equal(p.win.location.reloads, 1);
   p.setVisibility("hidden");

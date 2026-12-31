@@ -20,7 +20,7 @@ const SETTINGS_HTML = `
 const click = (dom, el) => el.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
 const navButton = (doc) => doc.querySelector("[data-t3plus-settings-nav]");
 
-test("dither-code has its own Settings entry after Appearance and opens as its own section", async () => {
+test("Lipp Code has its own Settings entry after Appearance and opens as its own section", async () => {
   const dom = createDom("/settings/appearance", SETTINGS_HTML);
   const doc = dom.window.document;
   const { app } = createApp(dom);
@@ -28,7 +28,7 @@ test("dither-code has its own Settings entry after Appearance and opens as its o
 
   const button = navButton(doc);
   assert.ok(button, "nav entry inserted");
-  assert.equal(button.textContent, "dither-code");
+  assert.equal(button.textContent, "Lipp Code");
   const items = [...doc.querySelectorAll("#nav > li")];
   assert.equal(items.indexOf(button.closest("li")), 2, "right after Appearance");
   assert.equal(button.className, doc.querySelector('[data-settings-section="/settings/appearance"]').className, "copies T3's classes");
@@ -41,7 +41,7 @@ test("dither-code has its own Settings entry after Appearance and opens as its o
   assert.ok(doc.documentElement.hasAttribute(T3PLUS.settingsAttr));
   assert.equal(button.getAttribute("data-active"), "true");
 
-  // A T3 settings link closes dither-code (T3 then navigates as usual).
+  // A T3 settings link closes Lipp Code (T3 then navigates as usual).
   click(dom, doc.querySelector('[data-settings-section="/settings/chat"]'));
   assert.equal(doc.getElementById(T3PLUS.panelId), null);
   assert.ok(!doc.documentElement.hasAttribute(T3PLUS.settingsAttr));
@@ -62,7 +62,7 @@ test("dither-code has its own Settings entry after Appearance and opens as its o
   assert.ok(!doc.documentElement.hasAttribute(T3PLUS.settingsAttr));
 });
 
-test("settings saved by v0.14 load unchanged, and Title first is turned on once (settings v3)", async () => {
+test("legacy sidebar preferences survive migration, and Title first is turned on once (settings v3)", async () => {
   const storage = createFakeChromeStorage();
   const v14 = {
     version: 2,
@@ -79,8 +79,7 @@ test("settings saved by v0.14 load unchanged, and Title first is turned on once 
   click(dom, navButton(doc));
   const panel = doc.getElementById(T3PLUS.panelId);
 
-  assert.equal(panel.querySelector('input[value="grain"]').checked, true, "look shows the saved dither style");
-  assert.equal(panel.querySelector('input[value="large"]').checked, true, "pixel size kept");
+  assert.ok(panel.querySelector('input[value="oled"]').checked);
   const switchFor = (label) => panel.querySelector(`[role="switch"][aria-label="${label}"]`);
   assert.equal(switchFor("Sidebar profile tabs").getAttribute("aria-checked"), "false");
   assert.equal(switchFor("Compact sidebar header").getAttribute("aria-checked"), "false");
@@ -88,15 +87,6 @@ test("settings saved by v0.14 load unchanged, and Title first is turned on once 
   assert.equal(switchFor("Title first").getAttribute("aria-checked"), "true", "v2 settings: Title first is turned on");
   assert.ok(doc.documentElement.hasAttribute(T3PLUS.titleFirstAttr));
 
-  // Smooth is the old "Pixel dither" off; the style underneath is kept.
-  const smooth = panel.querySelector('input[value="smooth"]');
-  smooth.checked = true;
-  smooth.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-  await settle();
-  const saved = storage.area.data.get(STORAGE_KEYS.settings);
-  assert.equal(saved.composerGradient.dither, false);
-  assert.equal(saved.composerGradient.ditherStyle, "grain");
-  assert.equal(saved.composerGradient.accent, "#112233");
 
   // Turned off after the upgrade, it stays off (v3 keeps the choice).
   click(dom, switchFor("Title first"));
@@ -108,7 +98,7 @@ test("settings saved by v0.14 load unchanged, and Title first is turned on once 
   app.stop();
 });
 
-test("the toolbar icon's #t3plus link opens the dither-code section once", async () => {
+test("the toolbar icon's #t3plus link opens the Lipp Code section once", async () => {
   const dom = createDom("/settings/appearance#t3plus", SETTINGS_HTML);
   const doc = dom.window.document;
   const { app } = createApp(dom);
@@ -121,7 +111,7 @@ test("the toolbar icon's #t3plus link opens the dither-code section once", async
   app.stop();
 });
 
-test("the merged Look keeps images, and Usage graphs reports mixed state", async () => {
+test("legacy wallpapers fall back to OLED, and Usage graphs reports mixed state", async () => {
   const storage = createFakeChromeStorage();
   await storage.area.set({
     [STORAGE_KEYS.settings]: {
@@ -137,20 +127,9 @@ test("the merged Look keeps images, and Usage graphs reports mixed state", async
   click(dom, navButton(dom.window.document));
   const panel = dom.window.document.getElementById(T3PLUS.panelId);
   const look = (value) => panel.querySelector(`input[type="radio"][value="${value}"]`);
-  assert.equal(look("image").checked, true);
-  assert.equal(look("grain").checked, false);
-  assert.equal(look("image").closest(".t3plus-row")?.hidden ?? false, false);
+  assert.ok(look("oled").checked);
   const graphs = panel.querySelector('[role="switch"][aria-label="Usage graphs"]');
   assert.equal(graphs.getAttribute("aria-checked"), "mixed");
-
-  look("bayer").checked = true;
-  look("bayer").dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-  await settle();
-  const saved = storage.area.data.get(STORAGE_KEYS.settings);
-  assert.equal(saved.composerGradient.mode, "half-circle");
-  assert.equal(saved.composerGradient.ditherStyle, "bayer");
-  assert.equal(saved.composerGradient.imageSource, "aurora");
-  assert.equal(panel.querySelector('input[value="image"]').checked, false);
 
   graphs.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
   await settle();
@@ -164,16 +143,6 @@ test("the merged Look keeps images, and Usage graphs reports mixed state", async
   const widgetsOff = storage.area.data.get(STORAGE_KEYS.settings);
   assert.deepEqual([widgetsOff.home.widgets, widgetsOff.usagePage.limits, widgetsOff.usagePage.charts], [false, true, true], "its own switch changes only itself");
   assert.equal(graphs.getAttribute("aria-checked"), "mixed");
-  // An image keeps its own choice of pixels.
-  look("image").checked = true;
-  look("image").dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-  await settle();
-  look("image-smooth").checked = true;
-  look("image-smooth").dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-  await settle();
-  const image = storage.area.data.get(STORAGE_KEYS.settings).composerGradient;
-  assert.deepEqual([image.mode, image.dither, image.imageSource], ["image", false, "aurora"]);
-  assert.equal(look("image").checked, true);
   app.stop();
 });
 

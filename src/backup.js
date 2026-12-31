@@ -168,9 +168,9 @@ export async function exportAll(local, version) {
 
 /** Restores a backup file. Only known keys are written. Returns the written keys. */
 export async function importAll(local, backup) {
-  if (!backup || backup.app !== "t3plus" || !backup.data || typeof backup.data !== "object") throw new Error("Not a dither-code backup file.");
+  if (!backup || backup.app !== "t3plus" || !backup.data || typeof backup.data !== "object") throw new Error("Not a Lipp Code backup file.");
   const write = Object.fromEntries(Object.entries(backup.data).filter(([k]) => EXPORTED_KEYS.includes(k)));
-  if (!Object.keys(write).length) throw new Error("The backup has no dither-code settings in it.");
+  if (!Object.keys(write).length) throw new Error("The backup has no Lipp Code settings in it.");
   await local.set(write);
   return Object.keys(write);
 }

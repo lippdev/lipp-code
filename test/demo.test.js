@@ -84,7 +84,7 @@ test("screenshot mode covers sidebar, breadcrumb and messages, and restores ever
   // The bot row keeps working: still recognized, and its name is a stand-in.
   const bot = doc.querySelector('[data-sidebar-row="env1:bot1"]');
   assert.ok(bot.hasAttribute(T3PLUS.botAttr));
-  assert.match(bot.getAttribute("aria-description"), /^dither-code bot: /);
+  assert.match(bot.getAttribute("aria-description"), /^Lipp Code bot: /);
   assert.ok(!bot.getAttribute("aria-description").includes("Orchestrator"), "bot name is a stand-in");
 
   // T3 re-renders a message: the new text is covered on the next pass.

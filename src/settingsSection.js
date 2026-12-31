@@ -43,7 +43,7 @@ export function createSettingsNavItem(doc, onOpen) {
   button.setAttribute("data-size", "default");
   button.setAttribute(T3PLUS.settingsNavAttr, "");
   button.setAttribute("tabindex", "-1");
-  button.innerHTML = `${ICON}<span class="truncate max-md:sr-only">dither-code</span>`;
+  button.innerHTML = `${ICON}<span class="truncate max-md:sr-only">Lipp Code</span>`;
   button.addEventListener("click", (event) => {
     event.preventDefault();
     onOpen();

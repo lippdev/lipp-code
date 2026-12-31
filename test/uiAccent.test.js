@@ -43,40 +43,16 @@ const start = async (gradient, imageColor) => {
 };
 const T3S_OWN = [false, "", ""];
 
-test("app: the glow's own color goes to the interface, T3's stays with the Theme color, and the switch and stop put T3's back", async () => {
-  const { app, read } = await start({ accent: "#f97316" });
-  assert.deepEqual(read(), [true, "#f97316", "#000000"]);
+test("theme accents follow selection and respect Match colors", async () => {
+  const { app, read } = await start({});
+  assert.equal(read()[1], "#a5b4fc");
+  await app.actions.setTheme("dither");
+  assert.equal(read()[1], "#64eca2");
   await app.actions.setMatchColors(false);
   assert.deepEqual(read(), T3S_OWN);
   await app.actions.setMatchColors(true);
-  assert.equal(read()[1], "#f97316");
-  await app.actions.setAccent("theme");
-  assert.deepEqual(read(), T3S_OWN, "the glow already is T3's color");
-  await app.actions.setAccent("#10b981");
   await app.actions.setEnabled(false);
-  assert.deepEqual(read(), T3S_OWN, "no background, no theme");
-  await app.actions.setEnabled(true);
-  assert.equal(read()[1], "#10b981");
-  app.stop();
-  assert.deepEqual(read(), T3S_OWN);
-});
-
-test("app: a picture gives its main color; a grey or broken one leaves T3's", async () => {
-  const asked = [];
-  const answers = { aurora: [20, 160, 140], contours: null };
-  const { app, read } = await start({ mode: "image", imageSource: "aurora", accent: "#f97316" }, async (src) => {
-    asked.push(src);
-    if (/facets/.test(src)) throw new Error("cannot decode");
-    return answers[/aurora|contours/.exec(src)[0]];
-  });
-  assert.deepEqual(read(), [true, "#14a08c", "#ffffff"], "the picture's color, not the glow's");
-  app.watcher.flush();
-  assert.equal(asked.length, 1, "read once, not on every check");
-  await app.actions.setImageSource("contours");
-  await settle();
-  assert.deepEqual(read(), T3S_OWN);
-  await app.actions.setImageSource("facets");
-  await settle();
   assert.deepEqual(read(), T3S_OWN);
   app.stop();
+  assert.deepEqual(read(), T3S_OWN);
 });

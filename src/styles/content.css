@@ -157,6 +157,35 @@
   visibility: hidden;
 }
 
+/* Keep the center opaque. The rain is visible only at the outer edges. */
+[data-lipp-style="oled"] { --lipp-fill: #000; }
+[data-lipp-style="glass"] {
+  --lipp-fill:
+    radial-gradient(ellipse 60% 85% at -8% 115%, #256283, transparent 85%),
+    radial-gradient(ellipse 55% 90% at 110% -15%, #483d79, transparent 85%),
+    linear-gradient(135deg, #101929, #090f1b 55%, #101b29);
+}
+[data-lipp-style="dither"] {
+  --lipp-fill:
+    linear-gradient(90deg, #02090666, #020906 clamp(0px, (100% - 760px) / 2, 120px),
+      #020906 calc(100% - clamp(0px, (100% - 760px) / 2, 120px)), #02090666),
+    var(--lipp-rain) repeat, #020906;
+}
+html[data-lipp-style][data-t3plus-backdrop] :is([data-workspace-area="conversation"], [data-t3plus-backdrop-host])::before,
+html .t3plus-preview[data-lipp-style]:not([data-backdrop="off"]) .t3plus-preview-pane::before,
+.t3plus-theme-art[data-lipp-style] {
+  background: var(--lipp-fill);
+  background-blend-mode: normal;
+  opacity: 1;
+}
+.t3plus-theme-art[data-lipp-style="dither"] {
+  background: linear-gradient(90deg, transparent, #020906cc 50%, transparent),
+    var(--lipp-rain) 0 0 / 72px 168px repeat, #020906;
+}
+@media (max-width: 760px) {
+  html[data-lipp-style="dither"] { --lipp-fill: #020906; }
+}
+
 /* ---------- Backdrop layer ---------- */
 
 /* isolation keeps the z-index:-1 layer above the pane's own opaque background

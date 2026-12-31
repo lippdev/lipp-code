@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "dither-code",
+  "name": "Lipp Code",
   "version": "0.33.1",
   "description": "Usage graphs, bots with faces, profiles and a dithered glow for T3 Code. Unofficial.",
   "minimum_chrome_version": "120",
@@ -12,7 +12,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "dither-code",
+    "default_title": "Lipp Code",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"

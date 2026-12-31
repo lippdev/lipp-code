@@ -133,7 +133,7 @@ export function createDemoMode(doc) {
           if (!thread) return named("project")(value); // a project folder or a thread group
           // The title comes before the project in the label; a cut-off label still opens with it.
           const isTitle = aria === core || aria.startsWith(`${core},`);
-          if (isTitle && bot) return value; // dither-code shows the bot's own stand-in
+          if (isTitle && bot) return value; // Lipp Code shows the bot's own stand-in
           if (isTitle) return named("title")(value);
           if (core === project) return named("project")(value);
           // On the last line, a leading icon means the machine; otherwise it is a branch.

@@ -113,7 +113,7 @@ export function parseT3PlusConfigText(text) {
 
 /** Human-readable reason for a failed fetch result from the background worker. */
 function describeFetchFailure(result, url) {
-  if (!result) return `No response from the dither-code background worker.`;
+  if (!result) return `No response from the Lipp Code background worker.`;
   if (result.error) return `Could not reach ${url}: ${result.error}`;
   if (result.status === 404) return `${url} returned 404: t3plus.json has not been published yet.`;
   return `${url} returned HTTP ${result.status}.`;

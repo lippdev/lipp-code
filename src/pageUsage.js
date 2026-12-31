@@ -299,7 +299,7 @@ export function createUsageReader({ win, doc, store, onFeed, hold = (work) => wo
   let openLimits = false;
   let reading = false;
 
-  const save = (readings) => store.record(readings).then(onFeed, (error) => win.console?.warn?.("dither-code: could not save the usage it read", error));
+  const save = (readings) => store.record(readings).then(onFeed, (error) => win.console?.warn?.("Lipp Code: could not save the usage it read", error));
 
   const isSettled = () => now() - visit.startedAt >= SETTLED_MS;
 

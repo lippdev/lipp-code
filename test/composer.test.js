@@ -24,6 +24,7 @@ test("the backdrop host is the conversation pane, never the composer card, and J
   const doc = dom.window.document;
   const { app } = createApp(dom);
   await app.start();
+  await app.actions.setTheme("glass");
   const pane = doc.querySelector('[data-workspace-area="conversation"]');
   const card = doc.querySelector('[data-chat-composer-surface="true"]');
   assert.ok(pane.matches(BACKDROP_HOST_SELECTOR));
@@ -78,6 +79,7 @@ test("composer remounts are repainted after the throttled check", async () => {
   const doc = dom.window.document;
   const { app } = createApp(dom);
   await app.start();
+  await app.actions.setTheme("glass");
 
   const overlay = doc.querySelector('[data-chat-composer-overlay="true"]');
   assert.ok(overlay.querySelector(PAINTED_SURFACE_SELECTOR));

@@ -51,8 +51,8 @@ test("export and import round-trip every preference, and reject other files", as
   assert.equal(keys.length, 3);
   assert.equal(b.area.data.get(STORAGE_KEYS.image).name, "bg.webp");
   assert.equal(b.area.data.get(STORAGE_KEYS.knownBots)["env1:bot1"].title, "[[t3plus:bot:v1]] Ops");
-  await assert.rejects(importAll(b.area, { app: "other" }), /Not a dither-code backup/);
-  await assert.rejects(importAll(b.area, { app: "t3plus", data: { evil: 1 } }), /no dither-code settings/);
+  await assert.rejects(importAll(b.area, { app: "other" }), /Not a Lipp Code backup/);
+  await assert.rejects(importAll(b.area, { app: "t3plus", data: { evil: 1 } }), /no Lipp Code settings/);
 });
 
 const fakePage = () => {

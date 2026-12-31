@@ -317,7 +317,7 @@ test("decorateBotRows lays out name, preview and avatar on T3's row in place; id
 
   decorateBotRows(doc, scan, bots, prefs, preview);
   assert.equal(row.getAttribute(T3PLUS.botAttr), "working");
-  assert.equal(row.getAttribute("aria-description"), "dither-code bot: Orchestrator. Synced 3 repos.");
+  assert.equal(row.getAttribute("aria-description"), "Lipp Code bot: Orchestrator. Synced 3 repos.");
   const title = row.querySelector(`[${T3PLUS.botTitleAttr}]`);
   assert.equal(title.getAttribute(T3PLUS.botTitleAttr), "Synced 3 repos.");
   assert.equal(title.textContent, BOT_TITLE, "T3's title text is untouched");
@@ -383,7 +383,7 @@ test("a bot whose second line is owned elsewhere (the Assistant's summary) gets 
   const bots = classifyBots(scan, DEFAULT_BOT_MARKER);
   const row = doc.querySelector('[data-thread-item="env1:bot1"] [data-sidebar-row]');
   decorateBotRows(doc, scan, bots, {}, () => "Synced 3 repos.", { ownedSecondLine: new Set(["env1:bot1"]) });
-  assert.equal(row.getAttribute("aria-description"), "dither-code bot: Orchestrator");
+  assert.equal(row.getAttribute("aria-description"), "Lipp Code bot: Orchestrator");
   assert.equal(row.querySelector(`[${T3PLUS.botTitleAttr}]`).getAttribute(T3PLUS.botTitleAttr), "");
 });
 

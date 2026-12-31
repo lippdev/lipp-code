@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { INSTALL_COMMAND } from "../src/desktop/command.js";
+import { REBUILD_COMMAND } from "../src/desktop/command.js";
 import { createStorage } from "../src/desktop/chrome.js";
 import { createMemoryStore } from "../src/desktop/pageStore.js";
 import { MARKER_PATH } from "../src/desktop/paths.js";
@@ -29,7 +29,7 @@ test("the notice shows only for two known, different versions, until that pair i
   assert.deepEqual(await read({ running: "0.1.20" }), { made: "0.1.18", running: "0.1.20" }, "the next update shows it again");
 });
 
-test("app: one line with the command on the dither-code page, and Dismiss hides it; never in the extension", async () => {
+test("app: one line with the command on the Lipp Code page, and Dismiss hides it; never in the extension", async () => {
   for (const desktop of [true, false]) {
     const dom = createDom("/settings/appearance", T3_APPEARANCE_HTML);
     const dismissed = [];
@@ -44,7 +44,7 @@ test("app: one line with the command on the dither-code page, and Dismiss hides 
       assert.equal(Boolean(notice), desktop);
       if (!desktop) continue;
       assert.match(notice.textContent, /now 0\.1\.19.*made from 0\.1\.18/);
-      assert.equal(notice.querySelector("code").textContent, INSTALL_COMMAND);
+      assert.equal(notice.querySelector("code").textContent, REBUILD_COMMAND);
       notice.querySelector("button").click();
       await settle();
       assert.equal(find(), null);

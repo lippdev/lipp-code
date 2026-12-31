@@ -1,45 +1,43 @@
-/**
- * The ready-made themes on the Settings page: one click sets the whole look.
- * A theme is a set of ordinary settings, so nothing about it is stored: the
- * current one is the theme whose values match. Anything else is "own".
- */
-const glow = (accent, intensity, ditherSize, ditherStyle) => ({ mode: "half-circle", accent, intensity, dither: true, ditherSize, ditherStyle });
-const picture = (imageSource, intensity, ditherSize, ditherStyle) => ({ mode: "image", imageSource, intensity, dither: true, ditherSize, ditherStyle });
-
-export const OWN_THEME = "own";
-/** `glass` is the glass strength. Glow is what a new install shows, in T3's own color. */
+// Keep the existing settings format so imported profiles and backups remain usable.
 export const THEMES = Object.freeze([
-  { id: "glow", label: "Glow", look: glow("theme", 45, "medium", "bayer"), glass: 85 },
-  { id: "coral", label: "Coral", look: glow("#f97316", 76, "large", "spectrum"), glass: 74 },
-  { id: "wave", label: "Wave", look: picture("wave", 80, "large", "spectrum"), glass: 68 },
-  { id: "sunset", label: "Sunset", look: picture("sunset", 74, "large", "bayer"), glass: 66 },
-  { id: "planet", label: "Planet", look: picture("planet", 82, "large", "spectrum"), glass: 64 },
-].map(Object.freeze));
+  { id: "oled", label: "OLED", accent: "#a5b4fc", glass: 0 },
+  { id: "glass", label: "Glass", accent: "#87d9ff", glass: 78 },
+  { id: "dither", label: "Dither", accent: "#64eca2", glass: 24 },
+]);
 
-/** The id of the theme these settings are, or null for a look of one's own. */
 export function themeOf(settings) {
-  const { composerGradient: g, glass } = settings;
-  const same = ({ look, glass: strength }) => glass.enabled && glass.strength === strength && Object.keys(look).every((key) => g[key] === look[key]);
-  return THEMES.find(same)?.id ?? null;
+  return THEMES.find((t) => t.accent === settings.composerGradient.accent)?.id ?? "oled";
 }
 
-/**
- * Settings with a theme applied. A look of one's own is kept when a theme
- * replaces it, and "own" brings it back. Match colors is a choice apart from the theme.
- */
 export function withTheme(settings, id) {
-  const { composerGradient: g, glass } = settings;
-  const current = themeOf(settings);
-  if (id === OWN_THEME) {
-    const kept = settings.ownLook;
-    return current && kept ? { ...settings, composerGradient: { ...kept.composerGradient, enabled: true, matchColors: g.matchColors }, glass: { ...kept.glass } } : settings;
-  }
   const theme = THEMES.find((t) => t.id === id);
   if (!theme) return settings;
   return {
     ...settings,
-    composerGradient: { ...g, ...theme.look, enabled: true },
-    glass: { ...glass, enabled: true, strength: theme.glass },
-    ownLook: current ? settings.ownLook : { composerGradient: { ...g }, glass: { ...glass } },
+    composerGradient: { ...settings.composerGradient, mode: "half-circle", enabled: true,
+      accent: theme.accent, dither: false, intensity: 0 },
+    glass: { ...settings.glass, enabled: theme.glass > 0, strength: theme.glass },
   };
+}
+
+// Deterministic pixel glyphs. A single repeating tile requires no animation or font.
+export function rainTile() {
+  let seed = 391;
+  const random = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
+  const paths = [];
+  for (let x = 0; x < 144; x += 12) {
+    const start = Math.floor(random() * 336);
+    for (let row = 0; row < 18; row++) {
+      const y = (start + 14 * row) % 336;
+      let d = "";
+      for (let j = 0; j < 5; j++) {
+        for (let i = 0; i < 4; i++) {
+          if (random() < 0.44) d += `M${x + i * 2} ${y + j * 2}h2v2h-2z`;
+        }
+      }
+      paths.push(`<path opacity="${(row === 17 ? 0.66 : 0.34 * row / 17).toFixed(2)}" d="${d}"/>`);
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="336" fill="#51ffa1">${paths.join("")}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
