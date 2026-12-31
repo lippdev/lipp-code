@@ -1,4 +1,3 @@
-import { createActivitySidebar } from "./activitySidebar.js";
 import { createAppearancePanel, ensurePanelMounted, findAppearanceContainer } from "./appearancePanel.js";
 import { SETTINGS_ROUTE, createSettingsNavItem, findSettingsNavAnchor, findSettingsPage } from "./settingsSection.js";
 import {
@@ -907,14 +906,6 @@ export function createT3Plus(deps) {
       win.console?.warn?.("Lipp Code: found a composer editor without T3's surface/body hooks. Update src/config.js selectors.");
     }
     syncSidebar(profile);
-    const threadSidebar = findSidebarInner(doc) ?? doc.querySelector(T3_SELECTORS.newThreadButton)?.closest(T3_SELECTORS.sidebarInner);
-    const slot = bar.element.isConnected ? { parent: bar.element.parentElement, before: bar.element } : findProfileBarSlot(threadSidebar);
-    activitySidebar?.sync({
-      slot, inner: threadSidebar, scan: lastScan, privateMode: demoOn(), profile,
-      botsEnabled: state.settings.sidebar.bots,
-      bots: state.bots, prefs: state.botPrefs, marker: state.botMarker,
-      current: threadKeyFromPath(routePath(win)),
-    });
     if (state.group) assistantHome.sync();
     else assistantHome.stop();
     syncCompactHeader();
@@ -1210,12 +1201,6 @@ export function createT3Plus(deps) {
   const floatingPreview = createFloatingPreview({ win, doc });
 
   const bar = createProfileBar(doc, actions);
-  const activitySidebar = deps.activityStore && createActivitySidebar(doc, {
-    store: deps.activityStore,
-    changed: () => watcher.schedule(),
-    open: key => openFromStandIn(() => openThread(key, { navigate: true })),
-    request: deps.historyRequest,
-  });
   // Streaming chat text lands inside T3's message list, which holds nothing
   // dither-code decorates or measures: those mutations never schedule a check.
   let timeline = null;
@@ -1315,7 +1300,6 @@ export function createT3Plus(deps) {
         groupViewStore.load(),
       ]);
       Object.assign(state, { settings, image, view, botPrefs, knownBots, local, groupView });
-      await activitySidebar?.start();
       if (projectProfileStore) {
         const [assignments, knownProjects] = await Promise.all([projectProfileStore.load(), projectProfileStore.loadKnown()]);
         Object.assign(state, { projectAssignments: assignments, knownProjects });
@@ -1425,7 +1409,6 @@ export function createT3Plus(deps) {
     stop() {
       clearPendingSettle();
       watcher.stop();
-      activitySidebar?.stop();
       floatingPreview.stop();
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
       panel.element.remove();

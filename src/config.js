@@ -97,8 +97,6 @@ export const T3_SELECTORS = Object.freeze({
 
   /** Sidebar panel. Several can exist (left/right); dither-code picks the one with thread rows. */
   sidebarInner: '[data-slot="sidebar-inner"]',
-  sidebarSettled: '[data-sidebar-row="shelf:settled"]',
-  sidebarDraft: '[data-testid="sidebar-draft-row"]',
   /** Scrolling list area inside the sidebar; the profile bar goes right above its root. */
   sidebarContent: '[data-slot="sidebar-content"]',
   /** Sidebar groups: the search row (search, filter, new project, new chat) and the list's own groups. */
@@ -275,8 +273,6 @@ export const STORAGE_KEYS = Object.freeze({
   assistantGroup: "t3plus.assistantGroup.v1",
   /** Project -> profile choices made in dither-code, on top of t3plus.json (projectProfiles.js). */
   projectProfiles: "t3plus.projectProfiles.v1",
-  projectPresets: "lipp.projectPresets.v1",
-  activityView: "lipp.activityView.v1",
   /** Project folders seen in the sidebar, so Settings can list them. */
   knownProjects: "t3plus.knownProjects.v1",
   /** Encoded bot faces, reused across page loads (artCache.js). Never synced or exported. */

@@ -5,21 +5,6 @@ Choose **OLED**, **Glass** or **Dither** under **Settings → Lipp Code**.
 Dither uses static pixel rain along the outer edges and keeps the reading area clear.
 The Codex widget reads the selected account’s limits from the model picker and keeps a local fallback per environment and instance. **Usage → Limits** supplies historical points.
 
-## Activity sidebar
-
-The top row switches between pending work, **Atividade**, **Mapa** and the
-native **Boring Sidebar** (folder icon). Your view and collapsed groups are saved locally.
-
-**Atividade** lists bots below search, then groups the other chats under **Hoje**,
-**Ontem** and **Mais antigas**. Drafts appear under **Hoje**. Open the filter
-icon in the search field for **Guardadas**, **Bots** and the history refresh button.
-**Mapa** groups conversations around their projects. Pick a project to zoom in
-or select a chat to open it.
-
-Desktop can load settled threads from the optional read-only history service.
-Without the service, only threads loaded by T3
-are available. Screenshot mode restores the native list.
-
 ## Bot threads
 
 In T3, rename a top-level conversation to `[[dither-code:bot:v1]] Orchestrator`.
@@ -30,14 +15,6 @@ face once it appears in the sidebar. Choose its shape and color under
 
 The title changes how the conversation looks. Give the assistant its instructions
 in the conversation itself. The marker does not schedule tasks or start a run.
-
-## Optional history on Windows
-
-Run `node tools/history/start.mjs --catalog projects.json` with a local JSON file
-containing `environmentId` and a `projects` array of `{ id, title }` entries.
-Existing installations can omit `--catalog` to reuse their local project list.
-Only thread metadata is read through `t3 thread list`. The service cannot create
-threads or send messages. Run `node tools/history/start.mjs --stop` to stop it.
 
 ## Install or refresh the desktop frontend
 

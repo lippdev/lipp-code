@@ -14,8 +14,6 @@ export function createBuilder(doc) {
 
 /** Lucide icons (ISC) used by the details widgets, matching T3's own icons. */
 const ICONS = {
-  "search": [["circle", { cx: "10.5", cy: "10.5", r: "7" }], ["path", { d: "m16 16 5 5" }]],
-  "list-filter": [["path", { d: "M3 6h18M6 12h12M9 18h6" }]],
   "chevron-left": [["path", { d: "m15 18-6-6 6-6" }]],
   "chevron-right": [["path", { d: "m9 18 6-6-6-6" }]],
   "rotate-cw": [["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" }], ["path", { d: "M21 3v5h-5" }]],

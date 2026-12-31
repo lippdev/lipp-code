@@ -8,8 +8,6 @@
 
 /** The T3 web client the content script runs on. */
 export const T3_ORIGIN = "https://app.t3.codes";
-/** Optional desktop-only companion. Never route history requests to a remote host. */
-export const HISTORY_LOOPBACK = "127.0.0.1";
 
 /**
  * Folder of the read-only JSON feeds written by server/publish_all.py

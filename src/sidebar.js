@@ -12,9 +12,7 @@ import { SIDEBAR_ROW_PREFIX, T3_SELECTORS, T3PLUS } from "./config.js";
  */
 export function findSidebarInner(doc) {
   for (const inner of doc.querySelectorAll(T3_SELECTORS.sidebarInner)) {
-    const { threadItem, projectFolderItem, sidebarDraft, sidebarSettled, newThreadButton, sidebarContent } = T3_SELECTORS;
-    if (inner.querySelector([threadItem, projectFolderItem, sidebarDraft, sidebarSettled].join(", "))) return inner;
-    if (inner.querySelector(newThreadButton) && inner.querySelector(sidebarContent)) return inner;
+    if (inner.querySelector(`${T3_SELECTORS.threadItem}, ${T3_SELECTORS.projectFolderItem}`)) return inner;
   }
   return null;
 }
@@ -30,7 +28,7 @@ export function findSidebarInner(doc) {
 export function findProfileBarSlot(inner) {
   const content = inner?.querySelector(T3_SELECTORS.sidebarContent);
   if (!content) return null;
-  const isBar = (el) => el?.id === T3PLUS.profileBarId || el?.id === "lipp-activity-tools";
+  const isBar = (el) => el?.id === T3PLUS.profileBarId;
   const previous = (el) => {
     let prev = el.previousElementSibling;
     while (isBar(prev)) prev = prev.previousElementSibling;
@@ -74,11 +72,7 @@ export function scanSidebar(inner) {
     // T3's list motion fades removed rows out as inert, aria-hidden clones; skip them.
     if (li && li.hasAttribute("inert") && li.getAttribute("aria-hidden") === "true") continue;
     if (id.startsWith(SIDEBAR_ROW_PREFIX.folder)) {
-      const parent = row.getAttribute("data-sidebar-parent");
-      if (li && parent && id === parent + ":more") {
-        const folder = folders.get(parent.slice(SIDEBAR_ROW_PREFIX.folder.length));
-        if (folder) folder.more = li;
-      } else if (li) folders.set(id.slice(SIDEBAR_ROW_PREFIX.folder.length), { li, row });
+      if (li) folders.set(id.slice(SIDEBAR_ROW_PREFIX.folder.length), { li, row });
       continue;
     }
     if (id.startsWith(SIDEBAR_ROW_PREFIX.shelf)) {
@@ -257,10 +251,7 @@ export function computeProfileVisibility(scan, profile, { routeThreadKey = null,
     }
   }
   for (const [key, folder] of scan.folders) {
-    if (!profileIncludesProject(profile, key) && !visibleFolders.has(key)) {
-      hidden.add(folder.li);
-      if (folder.more) hidden.add(folder.more);
-    }
+    if (!profileIncludesProject(profile, key) && !visibleFolders.has(key)) hidden.add(folder.li);
   }
   for (const [id, li] of scan.shelves) {
     const counts = childCounts.get(id);

@@ -16,7 +16,6 @@ import { createPageUsage } from "../pageUsage.js";
 import { createTasksFeed } from "../tasks.js";
 import { createCalendarFeed } from "../calendar.js";
 import { createBotStore } from "../bots.js";
-import { createActivityStore } from "../activitySidebar.js";
 import { createProjectProfileStore } from "../projectProfiles.js";
 import { setBotArtEncoder } from "../botArt.js";
 import { assembleApng } from "../apng.js";
@@ -102,9 +101,7 @@ const app = createT3Plus({
   profileViewStore: createProfileViewStore(area, changed),
   configProvider: createConfigProvider({ area, changedEvent: changed, fetchRemote }),
   botStore: createBotStore(area, changed),
-  historyRequest: chrome.lippHistoryRequest,
   groupViewStore: createGroupViewStore(area, changed),
-  activityStore: createActivityStore(area, changed),
   projectProfileStore: createProjectProfileStore(area, changed),
   botFeed: createBotFeed({ area, fetchRemote }),
   // Without a feed (FEED_BASE), the graphs use what T3's Usage page showed.
