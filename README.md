@@ -8,22 +8,16 @@ The Codex widget follows the selected account. Open **Usage → Limits** to refr
 ## Activity sidebar
 
 The top row switches between pending work, **Atividade**, **Mapa** and the
-native **Boring Sidebar** (folder icon). The last two buttons open the team
-directory and create a bot. Your view and collapsed groups are saved locally.
+native **Boring Sidebar** (folder icon). Your view and collapsed groups are saved locally.
 
 **Atividade** brings together open, empty, settled and bot chats plus drafts.
 Search by title, project or bot, or narrow the list with **Guardadas** and **Bots**.
 **Mapa** groups conversations around their projects. Pick a project to zoom in
-or select a chat to open it. Dotted lines connect chats linked to the same bot.
+or select a chat to open it.
 
-Desktop loads history from registered projects through the local team service.
-Use the refresh icon to reload the catalog. Without the service, only threads
-loaded by T3 are available. Project filters still apply. Screenshot mode restores
-the native list.
-
-Click a bot avatar to open its linked conversation. For a new bot, choose a project
-and send the first message to create and link a T3 thread through the desktop
-service. Enter sends, Shift+Enter adds a line. Use **Bots** to edit the profile.
+Desktop can load settled threads from the optional read-only history service.
+Project filters still apply. Without the service, only threads loaded by T3
+are available. Screenshot mode restores the native list.
 
 ## Project filters
 
@@ -39,43 +33,24 @@ and **×** clears the filter without deleting anything. Presets and the active
 selection are stored locally and included in manual backups. The filter only
 narrows what T3 lists, so select all projects in T3 first.
 
-## Bots and reporting lines
+## Bot threads
 
-Open **Bots** using the organization chart icon or **Settings → Lipp Code → Bots → Gerenciar bots**.
-Use **Criar Chief of Staff** for a coordinator with editable instructions, or **+ Criar bot**
-for a blank profile. Select someone in the chart and choose **Adicionar subordinado**
-to start a direct report. Change **Responde a** to move a branch. Removing a bot
-promotes its direct reports one level and preserves T3 conversations and tasks.
+In T3, rename a top-level conversation to `[[dither-code:bot:v1]] Orchestrator`.
+Keep a space between the marker and the name. The marker can also go at the end.
+Pin the thread to keep it handy. With **Bot faces** enabled, the thread gets a
+face once it appears in the sidebar. Choose its shape and color under
+**Settings → Lipp Code → Bots**. Remove the marker to use an ordinary title again.
 
-Link a top-level conversation from the sidebar or use **Vincular conversa atual**.
-Linked profiles can show their own local name and face without renaming a T3 thread.
-The old title markers still work. Select a marked conversation under **Bots das conversas**
-to add it to the chart. Screenshot mode hides the directory.
+The title changes how the conversation looks. Give the assistant its instructions
+in the conversation itself. The marker does not schedule tasks or start a run.
 
-**Copiar e iniciar conversa** opens T3's new-thread flow with the briefing on your
-clipboard. Select the model in T3, paste the briefing and send it. For an existing
-conversation use **Copiar e abrir conversa**. The briefing includes the bot's manager
-and direct reports. Reporting lines do not grant permissions or trigger delegation.
-To request a recurring task, choose a frequency, save and use **Copiar pedido de
-agendamento**. Review and send the request in T3. Profile changes do not create,
-edit or cancel scheduled tasks. Manage existing schedules in T3.
+## Optional history on Windows
 
-Profiles stay in local storage and are included in manual settings exports, including
-instructions and thread references. They are excluded from Chrome Sync.
-
-## Multi-project missions on Windows
-
-The [local team companion](docs/team-missions.md) runs explicit missions using the
-[public T3 host CLI](https://t3.codes/docs/outside-agents). In **Bots → Projetos**
-assign each bot its projects, responsibilities and messaging permissions.
-In **Missões** choose a lead, one or more projects and a turn budget.
-**Atividade** shows handoffs, answers, blocked turns and conversation links.
-**Memória** keeps shared project notes and personal context separate.
-
-The desktop companion listens on loopback and uses a different credential on every launch.
-Only install it on a machine you trust. Mission prompts and project notes go to the
-chosen agent provider. T3 controls command and file access. The browser extension
-keeps the manual workflow.
+Run `node tools/history/start.mjs --catalog projects.json` with a local JSON file
+containing `environmentId` and a `projects` array of `{ id, title }` entries.
+Existing installations can omit `--catalog` to reuse their local project list.
+Only thread metadata is read through `t3 thread list`. The service cannot create
+threads or send messages. Run `node tools/history/start.mjs --stop` to stop it.
 
 ## Install or refresh the desktop frontend
 

@@ -109,8 +109,7 @@ test("profile bar mounts under the fixed header, filters on click, and restores 
   const bar = doc.getElementById(T3PLUS.profileBarId);
   const slot = findProfileBarSlot(findSidebarInner(doc));
   assert.equal(bar.nextElementSibling, slot.before, "directly above the scroll area");
-  assert.equal(bar.previousElementSibling.id, "lipp-bots-launcher");
-  assert.equal(bar.previousElementSibling.previousElementSibling.className, "w-full shrink-0", "right under T3's fixed header");
+  assert.equal(bar.previousElementSibling.className, "w-full shrink-0", "right under T3's fixed header");
   const tabs = [...bar.querySelectorAll(".t3plus-profile-tab")];
   assert.deepEqual(tabs.map((t) => t.textContent), ["All", "Work", "Personal"]);
   assert.equal(tabs[0].getAttribute("aria-pressed"), "true");

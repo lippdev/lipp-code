@@ -40,10 +40,9 @@ export function createProjectMap(doc, { changed, row, badge, button, activate })
       items.length + (items.length === 1 ? " conversa" : " conversas");
     const caption = h("div", { class: "la-map-caption", text: description });
     const rows = [];
-    const bots = new Map();
     const radius = 126 / Math.sqrt(clusters.length);
-    function link([x1, y1], [x2, y2], shared = false) {
-      edges.append(svg("line", { x1, y1, x2, y2, class: shared ? "la-shared" : "" }));
+    function link([x1, y1], [x2, y2]) {
+      edges.append(svg("line", { x1, y1, x2, y2 }));
     }
     function node(parent, [cx, cy], r, cls, label, action) {
       const circle = svg("circle", { cx, cy, r, class: cls });
@@ -71,14 +70,9 @@ export function createProjectMap(doc, { changed, row, badge, button, activate })
         const pos = point(...center, j, items.length, radius * (clusters.length === 1 ? 1 : .84), i);
         if (active) rows.push(row(item, now, true));
         link(center, pos);
-        if (item.bot) {
-          const previous = bots.get(item.bot.id);
-          if (previous) link(previous, pos, true);
-          bots.set(item.bot.id, pos);
-        }
         const cls = ["la-thread", item.bot && "la-bot", item.settled && "la-saved", item.active && "la-current"].filter(Boolean).join(" ");
         node(points, pos, Math.max(1.7, Math.min(active ? 6 : 2.8, radius / Math.sqrt(items.length) * .49)),
-          cls, (item.original || item.title) + " · " + name, () => activate(item));
+          cls, item.title + " · " + name, () => activate(item));
       });
     });
     const intro = active ? button("Voltar aos projetos", "← Todos os projetos", () => select(null), { class: "la-section" })

@@ -20,12 +20,12 @@ test("local calendar boundaries, requests, pinned and settled groups", () => {
   assert.equal(group({ settled: true }), "saved");
 });
 
-const setup = async (t, storage = createFakeChromeStorage(), teamRequest) => {
+const setup = async (t, storage = createFakeChromeStorage(), historyRequest) => {
   const dom = createDom("/env1/a1", sidebarHtml({ currentKey: "env1:a1" }));
   const doc = dom.window.document;
   const presetStore = createPresetStore(storage.area, storage.onChanged);
   const activityStore = createActivityStore(storage.area, storage.onChanged);
-  const { app } = createApp(dom, storage, { activityStore, presetStore, teamRequest });
+  const { app } = createApp(dom, storage, { activityStore, presetStore, historyRequest });
   const native = doc.querySelector("[data-slot=sidebar-content]");
   const source = doc.querySelector('[data-sidebar-row="env1:a2"]');
   source.setAttribute("aria-label", "Add metrics, Approval, API");
@@ -45,7 +45,7 @@ test("activity list opens native threads, preserves source nodes and respects pr
   const { doc, native, source, presetStore, flush, app } = await setup(t);
   assert.ok(native.hasAttribute("data-lipp-replaced"));
   assert.equal(doc.querySelectorAll("#lipp-activity-tools").length, 1);
-  assert.equal(doc.querySelectorAll(".la-person").length, 1);
+  assert.ok(doc.querySelector('[data-key="env1:bot1"] .t3plus-bot-swatch'));
   assert.equal(doc.querySelector(".la-count").textContent, "2");
   assert.equal(doc.querySelector('[data-group="attention"]').textContent, "Esperando você1");
   assert.match(doc.querySelector('[data-key="env1:more"]').textContent, /More work/);
@@ -86,10 +86,18 @@ test("folding, focus, native view and cleanup", async t => {
   assert.equal(doc.querySelector("#lipp-activity-tools"), null);
 });
 
-test("unlinked team member opens a chat and drafts use their original click handler", async t => {
-  const storage = createFakeChromeStorage();
-  await storage.area.set({ [STORAGE_KEYS.botTeam]: [{ id: "helper", name: "Revisão" }] });
-  const { doc, native, flush } = await setup(t, storage);
+test("marked threads open their original chat and drafts keep their click handler", async t => {
+  const { doc, native, flush } = await setup(t);
+  const source = doc.querySelector('[data-sidebar-row="env1:bot1"]');
+  let clicks = 0;
+  source.onclick = () => clicks++;
+  const bot = doc.querySelector('[data-key="env1:bot1"]');
+  assert.match(bot.textContent, /Orchestrator/);
+  assert.doesNotMatch(bot.textContent, /\[\[/);
+  bot.click();
+  assert.equal(clicks, 1);
+  assert.equal(doc.querySelector("#lipp-bots, #lipp-bot-chat, #lipp-bots-launcher"), null);
+  assert.equal(doc.querySelectorAll("#lipp-activity-tools button").length, 4);
   const draft = doc.createElement("div");
   draft.dataset.testid = "sidebar-draft-row";
   draft.dataset.sidebarRow = "draft:1";
@@ -100,16 +108,12 @@ test("unlinked team member opens a chat and drafts use their original click hand
   await flush();
   doc.querySelector('[data-key="draft:1"]').click();
   assert.ok(opened);
-  doc.querySelector('[data-person="helper"]').click();
-  assert.ok(doc.querySelector("#lipp-bot-chat[open] textarea"));
-  assert.equal(doc.querySelector("#lipp-bots[open]"), null);
 });
 
 test("Activity merges settled, empty and live threads, filters by project and opens them through Map", async t => {
   const storage = createFakeChromeStorage();
   await storage.area.set({ [STORAGE_KEYS.activityView]: { mode: "recent", folded: ["done"] } });
-  const request = async action => {
-    assert.equal(action, "history");
+  const request = async () => {
     return { environmentId: "env1", rows: [
       { id: "old", title: "Revisão", project: "Storefront", settled: true },
       { id: "zero", title: "", project: "Storefront" },
@@ -149,36 +153,6 @@ test("Activity merges settled, empty and live threads, filters by project and op
   assert.equal(get(".la-thread"), null);
 });
 
-test("avatar sends only on submit and reuses the linked T3 conversation", async t => {
-  const storage = createFakeChromeStorage();
-  await storage.area.set({ [STORAGE_KEYS.botTeam]: [{ id: "helper", name: "Revisão", instructions: "Leia os testes" }] });
-  const sent = [];
-  const request = async (action, data) => {
-    if (action === "chat") sent.push(data);
-    return { environmentId: "env1", threadId: "created", rows: [], projects: [{ id: "one", title: "API" }] };
-  };
-  const { doc, flush } = await setup(t, storage, request);
-  const avatar = () => doc.querySelector('[data-person="helper"]');
-  avatar().click();
-  await flush();
-  const input = doc.querySelector("#lipp-bot-chat textarea");
-  input.value = "O que mudou?";
-  input.dispatchEvent(new doc.defaultView.Event("input"));
-  assert.equal(sent.length, 0);
-  doc.querySelector('#lipp-bot-chat button[type="submit"]').click();
-  await flush();
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].projectId, "one");
-  assert.match(sent[0].prompt, /Leia os testes/);
-  assert.match(sent[0].prompt, /O que mudou/);
-  assert.equal(doc.querySelector("#lipp-bot-chat"), null);
-  assert.equal(doc.location.pathname, "/env1/created");
-  avatar().click();
-  await flush();
-  assert.equal(doc.querySelector("#lipp-bot-chat"), null);
-  assert.equal(sent.length, 1);
-});
-
 test("partial history shows the available chats without a notice", async t => {
   const { doc } = await setup(t, createFakeChromeStorage(), async () => ({
     environmentId: "env1", errors: 1, rows: [{ id: "available", title: "Available", project: "Storefront" }],
@@ -189,7 +163,7 @@ test("partial history shows the available chats without a notice", async t => {
 });
 
 test("offline refresh is silent and keeps the last history and retry button", async t => {
-  const { doc, flush } = await setup(t, createFakeChromeStorage(), async (action, payload) => {
+  const { doc, flush } = await setup(t, createFakeChromeStorage(), async payload => {
     if (payload.refresh) throw Error("offline");
     return { environmentId: "env1", rows: [{ id: "old", settled: true, title: "Archive", project: "Storefront" }] };
   });

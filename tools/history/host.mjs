@@ -1,10 +1,9 @@
 import { createServer } from "node:http";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createMissionDesk } from "./mission.mjs";
-import { t3Adapter, validId } from "./t3.mjs";
+import { listThreads, validId } from "./t3.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -14,7 +13,35 @@ export function writeJson(path, value) {
   renameSync(tmp, path);
 }
 
-export function serveTeams({ desk, environmentId, token, port = 0 }) {
+// A bounded scan shared between windows, cached in memory for five minutes.
+export function createHistory(projects, list = listThreads, now = Date.now) {
+  let history;
+  return function scanHistory(refresh = false) {
+    if (!history || (!history.loading && (refresh || now() - history.at > 300000 || history.total !== projects.length))) {
+      const queue = projects.slice();
+      const scan = history = { loading: true, total: queue.length, complete: 0, errors: 0, rows: [], at: now() };
+      async function worker() {
+        while (queue.length) {
+          const project = queue.shift();
+          try {
+            const rows = await list(project.id);
+            for (const item of rows) scan.rows.push({ ...item, projectId: project.id, project: project.title });
+          } catch { scan.errors++; }
+          scan.complete++;
+        }
+      }
+      Promise.all([worker(), worker()]).then(() => {
+        scan.at = now();
+        scan.loading = false;
+      });
+    }
+    return history;
+  };
+}
+
+// Keep the existing loopback path and catalog so upgrades can stop older hosts.
+export function serveHistory({ projects, environmentId, token, port = 0 }) {
+  const history = createHistory(projects);
   const secret = Buffer.from(`Bearer ${token}`);
   const server = createServer(async (req, res) => {
     const origin = req.headers.origin;
@@ -40,34 +67,17 @@ export function serveTeams({ desk, environmentId, token, port = 0 }) {
       req.setEncoding("utf8");
       for await (const chunk of req) {
         data += chunk;
-        if (data.length > 512000) return send(413, { error: "Reduza o tamanho das instruções." });
+        if (data.length > 1024) return send(413, {});
       }
       const { action, payload } = JSON.parse(data);
       switch (action) {
-        case "history": return send(200, { environmentId, ...desk.history(payload?.refresh === true) });
-        case "chat": return send(200, { environmentId, threadId: await desk.chat(payload) });
-        case "projects": return send(200, { environmentId, projects: desk.snapshot().projects });
-        case "links": return send(200, { environmentId, sessions: desk.snapshot().sessions });
-        case "status":
-          if (payload?.ifRevision && payload.ifRevision === desk.revision) return send(200, { unchanged: true });
-          break;
-        case "register":
-          if (payload.environmentId !== environmentId) return send(400, { error: "Abra uma conversa no ambiente local." });
-          await desk.register(payload);
-          break;
-        case "launch": desk.enqueue(payload); break;
-        case "cancel": desk.cancel(payload.id); break;
-        case "remember": desk.remember(payload); break;
-        case "reset": desk.reset(payload); break;
+        case "history": return send(200, { environmentId, ...history(payload?.refresh === true) });
+        case "status": return send(200, { projectCount: projects.length });
         case "stop":
-          if (desk.snapshot().jobs.some((j) => ["queued", "running", "stopping"].includes(j.status))) {
-            return send(409, { error: "Aguarde as missões em andamento antes de parar o serviço." });
-          }
           server.close();
           return send(200, { stopped: true });
         default: return send(400, { error: "Ação desconhecida." });
       }
-      send(200, { environmentId, ...desk.snapshot() });
     } catch (error) {
       send(400, { error: error.message.slice(0, 400) });
     }
@@ -84,14 +94,8 @@ export async function startHost(base = here) {
   if (!validId(environmentId) || !Array.isArray(projects) || projects.some((p) => !validId(p.id) || typeof p.title !== "string")) {
     throw Error("Catálogo de projetos inválido.");
   }
-  const path = join(base, "history.json");
-  const restored = existsSync(path) ? read(path) : {};
   const token = randomBytes(32).toString("hex");
-  const desk = createMissionDesk({
-    projects, restored, adapter: t3Adapter(), save: (state) => writeJson(path, state),
-    saveProjects: (next) => writeJson(join(base, "catalog.json"), { environmentId, projects: next }),
-  });
-  const server = await serveTeams({ desk, environmentId, token });
+  const server = await serveHistory({ projects, environmentId, token });
   const connection = { port: server.address().port, token };
   writeJson(join(base, "connection.json"), connection);
   return server;

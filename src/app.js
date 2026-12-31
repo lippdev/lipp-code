@@ -1,8 +1,9 @@
+import { createActivitySidebar } from "./activitySidebar.js";
+import { createProjectFilter } from "./projectFilter.js";
 import { createAppearancePanel, ensurePanelMounted, findAppearanceContainer } from "./appearancePanel.js";
 import { SETTINGS_ROUTE, createSettingsNavItem, findSettingsNavAnchor, findSettingsPage } from "./settingsSection.js";
 import {
   classifyBotsWithFallback,
-  isTopLevelThread,
   clearBotDecoration,
   decorateBotRows,
   syncBotChildRows,
@@ -44,10 +45,6 @@ import { rainTile, themeOf, withTheme } from "./themes.js";
 import { parseHex, uiColors } from "./uiAccent.js";
 import { dataUrlToBlob, prepareImageFile } from "./imageStore.js";
 import { createProfileBar } from "./profileBar.js";
-import { propsOf } from "./componentProps.js";
-import { createActivitySidebar } from "./activitySidebar.js";
-import { createProjectFilter } from "./projectFilter.js";
-import { createBotWorkspace } from "./botWorkspace.js";
 import {
   ALL_PROFILE_ID,
   normalizeProfileView,
@@ -141,9 +138,6 @@ export function createT3Plus(deps) {
   // Whether the last check saw the new-thread page's centered composer.
   let heroShown = false;
   let lastScan = null;
-  let linkedBots = new Map();
-  let linkedPrefs = {};
-  const displayPrefs = () => linkedBots.size ? { ...state.botPrefs, ...linkedPrefs } : state.botPrefs;
   let lastRecordedThread = null;
   let pendingSettle = null;
   let settleTimer = null;
@@ -173,7 +167,7 @@ export function createT3Plus(deps) {
     const marker = state.botMarker;
     const keys = new Set([...routineKeys(state.botFeed), ...Object.keys(state.knownBots), ...Object.keys(state.botPrefs)].filter((key) => !isGoneBot(key)));
     const isRoutine = routineMatcher(state.botFeed);
-    return [...keys].filter((key) => !linkedBots.has(key)).sort().map((key) => {
+    return [...keys].sort().map((key) => {
       const title = state.knownBots[key]?.title ?? "";
       // Routines without the marker are named after their schedule (or their title).
       const routine = isRoutine(key);
@@ -412,12 +406,9 @@ export function createT3Plus(deps) {
     rememberProjects(scan);
     const { sidebar } = state.settings;
 
-    const routine = routineMatcher(state.botFeed);
     const { bots, marker } = sidebar.bots
-      ? classifyBotsWithFallback(scan, state.loaded.config.botMarker, (key) => linkedBots.get(key)?.name ?? routine(key))
+      ? classifyBotsWithFallback(scan, state.loaded.config.botMarker, routineMatcher(state.botFeed))
       : { bots: [], marker: state.loaded.config.botMarker };
-    for (const bot of bots) if (linkedBots.has(bot.key)) bot.titleLabel = linkedBots.get(bot.key).name;
-    const prefs = displayPrefs();
     state.botMarker = marker;
     state.bots = bots;
     const shown = demoBots(bots);
@@ -444,17 +435,17 @@ export function createT3Plus(deps) {
       // The Assistant's second line is its threads' summary (syncAssistantGroup, below), not a status line.
       // T3's rows of routines the group draws itself stay decorated while hidden,
       // so one that starts running shows in Working already dressed.
-      decorateBotRows(doc, scan, shown, prefs, (key) => botSummaryText(state.botFeed, key, bots.find((bot) => bot.key === key)), {
+      decorateBotRows(doc, scan, shown, state.botPrefs, (key) => botSummaryText(state.botFeed, key, bots.find((bot) => bot.key === key)), {
         ownedSecondLine: new Set(plan ? [plan.header.key] : []),
       });
       syncBotChildRows(doc, scan, shown, collapsedBotChildren, () => watcher.schedule());
-      rememberBots(bots.filter((bot) => !linkedBots.has(bot.key)));
+      rememberBots(bots);
     } else {
       clearBotDecoration(inner);
     }
 
     const activeBot = shown.find((bot) => bot.key === routeKey) ?? null;
-    decorateBotBreadcrumb(doc, activeBot ? { ...activeBot, prefs: prefs[activeBot.key] } : null);
+    decorateBotBreadcrumb(doc, activeBot ? { ...activeBot, prefs: state.botPrefs[activeBot.key] } : null);
     syncHoverCards();
     const groupVisible = Boolean(plan) && isProfileMember(profile, plan.header.key, { thread: plan.header.thread, bot: true });
     const visibility = mergeGroupVisibility(
@@ -472,7 +463,7 @@ export function createT3Plus(deps) {
       list: plan ? findThreadList(inner, scan) : null,
       plan,
       visible: groupVisible,
-      botPrefs: prefs,
+      botPrefs: state.botPrefs,
       text: groupText,
       onToggle: actions.toggleAssistant,
       onToggleRoutines: actions.toggleRoutines,
@@ -579,7 +570,7 @@ export function createT3Plus(deps) {
 
   function syncHoverCards() {
     if (!state.settings.sidebar.bots || !state.bots.length) return;
-    decorateBotHoverCards(doc, new Map(demoBots(state.bots).map((b) => [b.thread.title.trim(), b])), displayPrefs());
+    decorateBotHoverCards(doc, new Map(demoBots(state.bots).map((b) => [b.thread.title.trim(), b])), state.botPrefs);
     demo.applyPopups();
   }
 
@@ -917,14 +908,12 @@ export function createT3Plus(deps) {
     const slot = bar.element.isConnected ? { parent: bar.element.parentElement, before: bar.element } : findProfileBarSlot(threadSidebar);
     projectFilter?.mount(lastScan ? slot : null);
     const toolsSlot = projectFilter?.element.isConnected ? { parent: slot.parent, before: projectFilter.element } : slot;
-    const useActivity = activitySidebar?.sync({
+    activitySidebar?.sync({
       slot: toolsSlot, inner: threadSidebar, scan: lastScan, privateMode: demoOn(), profile,
       botsEnabled: state.settings.sidebar.bots,
-      team: state.settings.sidebar.bots ? workspace.members() : [],
-      bots: state.bots, prefs: displayPrefs(), marker: state.botMarker,
+      bots: state.bots, prefs: state.botPrefs, marker: state.botMarker,
       current: threadKeyFromPath(routePath(win)),
     });
-    workspace.mount(useActivity ? null : toolsSlot);
     if (state.group) assistantHome.sync();
     else assistantHome.stop();
     syncCompactHeader();
@@ -1001,7 +990,6 @@ export function createT3Plus(deps) {
   }
 
   const actions = {
-    openBots: () => workspace.open(),
     /** Moves a project into a profile (null: back to what t3plus.json says). */
     setProjectProfile: (key, profileId) => assignProject(key, profileId),
     setEnabled: (enabled) => persist(gradient({ enabled })),
@@ -1225,36 +1213,11 @@ export function createT3Plus(deps) {
     privateMode: demoOn,
     changed: () => watcher.schedule(),
   });
-  const workspace = createBotWorkspace(doc, {
-    store: botStore.team,
-    request: deps.teamRequest,
-    currentProject: environmentId => {
-      const current = threadKeyFromPath(routePath(win));
-      const row = lastScan?.threads.find(t => t.key === current || t.current)?.row;
-      return propsOf(row, p => p.thread?.projectId && p.thread.environmentId === environmentId)?.thread.projectId;
-    },
-    privateMode: demoOn,
-    getLegacy: botsForPanel,
-    getThreads: () => {
-      const currentKey = threadKeyFromPath(routePath(win));
-      return (lastScan?.threads ?? []).filter(isTopLevelThread).map(({ key, title, projectKey, ariaLabel }) =>
-        ({ key, title, projectKey, ariaLabel, current: key === currentKey }));
-    },
-    openThread: (key) => openThread(key, { navigate: true }),
-    changed(team) {
-      linkedBots = new Map(team.flatMap((m) => m.threads.map((key) => [key, m])));
-      linkedPrefs = Object.fromEntries([...linkedBots].map(([key, m]) => [key, { shape: m.shape, color: m.color }]));
-      panelStale = true;
-      watcher.schedule();
-    },
-  });
   const activitySidebar = deps.activityStore && createActivitySidebar(doc, {
     store: deps.activityStore,
     changed: () => watcher.schedule(),
     open: key => openFromStandIn(() => openThread(key, { navigate: true })),
-    bots: create => workspace.open(create),
-    member: id => workspace.chat(id),
-    request: deps.teamRequest,
+    request: deps.historyRequest,
   });
   // Streaming chat text lands inside T3's message list, which holds nothing
   // dither-code decorates or measures: those mutations never schedule a check.
@@ -1355,7 +1318,7 @@ export function createT3Plus(deps) {
         groupViewStore.load(),
       ]);
       Object.assign(state, { settings, image, view, botPrefs, knownBots, local, groupView });
-      await Promise.all([workspace.start(), projectFilter?.start(), activitySidebar?.start()]);
+      await Promise.all([projectFilter?.start(), activitySidebar?.start()]);
       if (projectProfileStore) {
         const [assignments, knownProjects] = await Promise.all([projectProfileStore.load(), projectProfileStore.loadKnown()]);
         Object.assign(state, { projectAssignments: assignments, knownProjects });
@@ -1467,7 +1430,6 @@ export function createT3Plus(deps) {
       watcher.stop();
       activitySidebar?.stop();
       projectFilter?.stop();
-      workspace.stop();
       floatingPreview.stop();
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
       panel.element.remove();

@@ -5,8 +5,7 @@ import { STORAGE_KEYS, T3_SELECTORS } from "./config.js";
 import { createBuilder, setText } from "./dom.js";
 import { createKeyStore } from "./storage.js";
 import { activity, projectIndex } from "./projectPresets.js";
-import { botTitleLabel, parseRowStatus } from "./bots.js";
-import { face } from "./botEditor.js";
+import { applyAvatarVars, botMood, botTitleLabel, parseRowStatus, resolveBotPresentation } from "./bots.js";
 
 const sections = {
   attention: "Esperando você", working: "Trabalhando", pinned: "Fixadas", drafts: "Rascunhos", today: "Hoje", yesterday: "Ontem",
@@ -19,8 +18,6 @@ const icons = {
   map: "M12 10 6 5m6 5 6-5m-6 8v6M4 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m12 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M9 11a3 3 0 1 0 6 0 3 3 0 1 0-6 0m1 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
   draft: "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M7 9h10 M7 13h6",
   folders: "M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
-  bots: "M9 3h6v5H9z M2 16h6v5H2z M16 16h6v5h-6z M12 8v4M5 16v-4h14v4",
-  plus: "M12 5v14 M5 12h14",
   chevron: "m9 6 6 6-6 6",
 };
 const groups = Object.keys(sections);
@@ -67,41 +64,24 @@ function statusOf(thread, row) {
   return "idle";
 }
 
-function summarize({ scan, bots, prefs, team, marker, current, botsEnabled, profile }, draftsInView, archive) {
+function summarize({ scan, bots, prefs, marker, current, botsEnabled, profile }, draftsInView, archive) {
   const index = scan.projectIndex ?? projectIndex(scan);
-  const people = team.map(bot => ({ id: bot.id, name: bot.name, thread: bot.thread, shape: bot.shape, color: bot.color }));
-  const linked = new Map(team.flatMap((bot, i) => (bot.threads ?? [bot.thread]).filter(Boolean).map((key) => [key, people[i]])));
-  for (const bot of bots) {
-    if (linked.has(bot.key) || bot.thread.li.hidden) continue;
-    const member = { ...prefs[bot.key], id: bot.key, name: bot.titleLabel, thread: bot.key };
-    people.push(member);
-    linked.set(member.thread, member);
-  }
+  const labels = new Map(bots.map(bot => [bot.key, bot.titleLabel]));
   const items = [];
   const seen = new Set();
   function add(key, thread, project, row) {
     if (seen.has(key)) return;
     seen.add(key);
     const title = thread?.title?.trim() || row?.title || "Nova conversa";
-    if (row?.li.hidden && (scan.selectedProjects && !scan.selectedProjects.has(project) ||
-      !isProfileMember(profile, key, { thread: row, bot: linked.has(key) }))) return;
-    const name = botTitleLabel(title, marker);
-    if (name && !linked.has(key) && botsEnabled) {
-      const person = { ...prefs[key], id: key, name, thread: key };
-      people.push(person);
-      linked.set(key, person);
-    }
-    const bot = linked.get(key);
+    const name = row ? labels.get(key) : botsEnabled && botTitleLabel(title, marker);
+    const bot = name ? { key, titleLabel: name, prefs: prefs[key] } : null;
+    if (row?.li.hidden || (scan.selectedProjects && !scan.selectedProjects.has(project))) return;
+    if (!row && !isProfileMember(profile, key, { thread: { folderKey: project }, bot: Boolean(bot) })) return;
     const settled = row?.parent === "shelf:settled" || Boolean(thread?.settledAt || thread?.settled);
     const status = settled ? "idle" : statusOf(thread, row);
-    if (bot) {
-      // A second idle project must not mask a question or an active run elsewhere.
-      const rank = ["idle", "done", "working", "waiting", "failed", "attention"];
-      if (rank.indexOf(status) > rank.indexOf(bot.status)) bot.status = status;
-    }
     const at = activity(thread) || Date.parse(row?.row.querySelector("time[datetime]")?.getAttribute("datetime")) || 0;
     items.push({
-      key, title: bot?.name || title, original: name || title, bot, status, at, settled,
+      key, title: name || title, bot, status, at, settled,
       project: index.projects.get(project)?.label || project || "Sem projeto", projectKey: project,
       active: key === current || Boolean(row?.current),
       pinned: index.pinned.has(row) || thread?.pinned, snoozed: row?.parent === "shelf:snoozed" || thread?.snoozed,
@@ -115,8 +95,6 @@ function summarize({ scan, bots, prefs, team, marker, current, botsEnabled, prof
     const key = thread.environmentId + ":" + thread.id;
     if (seen.has(key)) continue;
     const project = index.resolve(thread.environmentId, thread.projectId, thread.project);
-    if (scan.selectedProjects && !scan.selectedProjects.has(project)) continue;
-    if (!isProfileMember(profile, key, { thread: { folderKey: project }, bot: linked.has(key) })) continue;
     add(key, thread, project);
   }
   const drafts = new Map();
@@ -128,7 +106,7 @@ function summarize({ scan, bots, prefs, team, marker, current, botsEnabled, prof
     items.push({ key, title, draft: true, status: "idle", at: 0, active: row.getAttribute("aria-current") === "page", project: "Rascunho" });
   }
   items.sort((a, b) => b.at - a.at);
-  return { people, items, drafts };
+  return { items, drafts };
 }
 
 const stateText = { working: "Trabalhando", failed: "Falha", waiting: "Aguardando", attention: "Precisa de você" };
@@ -137,14 +115,13 @@ const glyph = name => {
   return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase() || "··";
 };
 
-export function createActivitySidebar(doc, { store, changed, open, bots, member, request }) {
+export function createActivitySidebar(doc, { store, changed, open, request }) {
   const h = createBuilder(doc);
   const win = doc.defaultView;
   const tools = h("nav", { id: "lipp-activity-tools", "aria-label": "Visualização da barra lateral", lang: "pt-BR" });
   const panel = h("nav", { id: "lipp-activity", "aria-label": "Conversas por atividade", lang: "pt-BR" });
   const history = createConversationHistory(doc, { request, changed });
   const list = h("div", { class: "la-list" });
-  const peopleBar = h("div", { class: "la-people", "aria-label": "Bots da equipe", role: "group" });
   const map = createProjectMap(doc, { changed, row, badge, button, activate });
   const count = h("span", { class: "la-count" });
   let state = normalize();
@@ -174,10 +151,12 @@ export function createActivitySidebar(doc, { store, changed, open, bots, member,
     tabs.set(key, tab);
     tools.append(tab);
   }
-  tools.append(button("Bots", icon("bots"), () => bots(false)), button("Criar bot", icon("plus"), () => bots(true)));
-
   function badge(item) {
-    if (item.bot) return face(doc, item.bot);
+    if (item.bot) {
+      const avatar = h("span", { class: "t3plus-bot-swatch", "aria-hidden": "true" });
+      applyAvatarVars(avatar, resolveBotPresentation(item.bot, item.bot.prefs, botMood(item.status)));
+      return avatar;
+    }
     if (item.draft) return icon("draft");
     let hash = 0;
     for (const ch of item.project) hash = (hash * 31 + ch.codePointAt(0)) % 360;
@@ -190,7 +169,7 @@ export function createActivitySidebar(doc, { store, changed, open, bots, member,
     else open(item.key);
   }
   function row(item, now, inHistory = false) {
-    const title = inHistory && item.original ? item.original : item.title;
+    const title = item.title;
     const label = item.settled ? "Guardada" : stateText[item.status];
     const hint = [title, item.project, label, item.at && new Date(item.at).toLocaleString("pt-BR")].filter(Boolean).join(" · ");
     const text = h("span", { class: "la-title", text: title, dir: "auto" });
@@ -210,23 +189,13 @@ export function createActivitySidebar(doc, { store, changed, open, bots, member,
     });
     return el;
   }
-  function draw({ people, items }, now) {
+  function draw({ items }, now) {
     const focus = panel.contains(doc.activeElement) && doc.activeElement.dataset;
     const catalog = state.mode !== "focus";
     const filtered = catalog ? history.filter(items) : items;
     if (catalog && history.root.parentElement !== panel) panel.insertBefore(history.root, list.parentElement === panel ? list : null);
     if (!catalog) history.root.remove();
-    if (peopleBar.parentElement !== panel) panel.prepend(peopleBar);
     if (list.parentElement !== panel) panel.append(list);
-    peopleBar.replaceChildren();
-    peopleBar.hidden = !people.length;
-    for (const person of people) {
-      const live = stateText[person.status];
-      const label = person.name + (live ? " · " + live : "");
-      peopleBar.append(button(label, [face(doc, person), live && h("span", { class: "la-dot" })],
-        () => person.thread ? open(person.thread) : member(person.id),
-        { class: "la-person", "data-state": person.status, "data-person": person.id }));
-    }
     if (state.mode === "map") {
       list.replaceChildren(...map.render(filtered, now));
     } else {
@@ -234,7 +203,7 @@ export function createActivitySidebar(doc, { store, changed, open, bots, member,
       list.replaceChildren(...groupRows(filtered, now));
     }
     if (focus) {
-      const key = ["key", "group", "person", "project"].find(k => focus[k]);
+      const key = ["key", "group", "project"].find(k => focus[k]);
       if (key) [...panel.querySelectorAll("button")].find(el => el.dataset[key] === focus[key])?.focus({ preventScroll: true });
     }
   }
@@ -265,7 +234,6 @@ export function createActivitySidebar(doc, { store, changed, open, bots, member,
     history.sync(false);
     map.reset();
     list.replaceChildren();
-    peopleBar.replaceChildren();
     native?.removeAttribute("data-lipp-replaced");
     native = null;
     priorMode = null;

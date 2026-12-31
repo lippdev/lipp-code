@@ -37,7 +37,7 @@ export function createConversationHistory(doc, { request, changed }) {
       return;
     }
     try {
-      const data = await request("history", { refresh: refreshNow });
+      const data = await request({ refresh: refreshNow });
       if (id !== generation) return;
       // Keep the previous scan visible during a manual refresh, until the replacement is complete.
       if (!preserve || !data.loading) history = data.rows.map(t => ({ ...t, environmentId: data.environmentId }));
@@ -72,7 +72,7 @@ export function createConversationHistory(doc, { request, changed }) {
     get loading() { return Boolean(request && refresh.disabled); },
     filter(items) {
       const query = normalize(search.value.trim());
-      const found = items.filter(item => !query || normalize([item.title, item.original, item.project].join(" ")).includes(query));
+      const found = items.filter(item => !query || normalize([item.title, item.project].join(" ")).includes(query));
       const lists = [found, found.filter(item => item.settled), found.filter(item => item.bot)];
       buttons.forEach((button, i) => {
         setText(button, choices[i] + " " + lists[i].length);

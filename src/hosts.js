@@ -2,11 +2,11 @@
 // fetches only these; manifest.json must grant their origins (checked by
 // test/manifest.test.js). An empty base leaves its endpoints empty, and dither-code
 // makes no request for them.
-import { FEED_BASE, TASKS_BASE, TEAM_LOOPBACK } from "./personal.js";
+import { FEED_BASE, TASKS_BASE, HISTORY_LOOPBACK } from "./personal.js";
 
-export function teamEndpoint(port) {
-  if (TEAM_LOOPBACK !== "127.0.0.1" || !Number.isInteger(port) || port < 1 || port > 65535) throw Error("Endereço local inválido.");
-  return `http://${TEAM_LOOPBACK}:${port}/team`;
+export function historyEndpoint(port) {
+  if (HISTORY_LOOPBACK !== "127.0.0.1" || !Number.isInteger(port) || port < 1 || port > 65535) throw Error("Endereço local inválido.");
+  return `http://${HISTORY_LOOPBACK}:${port}/team`;
 }
 
 const under = (base, path) => (base ? `${base}${path}` : "");

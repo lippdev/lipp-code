@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as pause } from "node:timers/promises";
 import { startHost, writeJson } from "./host.mjs";
 
-if (process.platform !== "win32") throw Error("O instalador local da equipe requer T3 Desktop no Windows.");
+if (process.platform !== "win32") throw Error("O instalador do histórico requer T3 Desktop no Windows.");
 const src = dirname(fileURLToPath(import.meta.url));
 const home = join(process.env.LOCALAPPDATA, "LippCode", "Teams");
 const frontend = join(process.env.LOCALAPPDATA, "t3plus-desktop", "t3-code-beta");
@@ -31,7 +31,7 @@ async function main() {
   const stop = process.argv.includes("--stop");
   if (stop || install) {
     await call("stop");
-    if (stop) return console.log("Serviço de equipe parado.");
+    if (stop) return console.log("Serviço de histórico parado.");
   }
   if (read(join(frontend, "t3plus-desktop.json")).madeBy !== "t3plus tools/desktop/stamp.mjs") throw Error("Reinstale primeiro o frontend do Lipp Code.");
   mkdirSync(home, { recursive: true, mode: 0o700 });
@@ -39,7 +39,7 @@ async function main() {
   if (index !== -1) writeJson(projectFile, read(resolve(process.argv[index + 1])));
   if (!existsSync(projectFile)) throw Error("Informe --catalog com o JSON dos projetos deste ambiente.");
   if (install) {
-    for (const name of ["start.mjs", "host.mjs", "mission.mjs", "t3.mjs", "turn.json"]) copyFileSync(join(src, name), join(home, name));
+    for (const name of ["start.mjs", "host.mjs", "t3.mjs"]) copyFileSync(join(src, name), join(home, name));
     for (const [name, flag] of [["Iniciar", ""], ["Parar", "--stop"]]) {
       writeFileSync(join(home, name + ".cmd"), `@echo off\r\n"${process.execPath}" "%~dp0start.mjs" ${flag}\r\nif errorlevel 1 pause\r\n`);
     }
@@ -60,8 +60,8 @@ async function main() {
       state = await call("status");
     }
   }
-  if (!state) throw Error("Não foi possível iniciar o serviço da equipe. Confira catalog.json e a instalação do Node.");
-  writeJson(join(frontend, "t3plus", "lipp-teams.json"), read(connectionFile));
-  console.log(`Equipe conectada. ${state.projects.length} projetos disponíveis localmente.`);
+  if (!state) throw Error("Não foi possível iniciar o histórico. Confira catalog.json e a instalação do Node.");
+  writeJson(join(frontend, "t3plus", "lipp-history.json"), read(connectionFile));
+  console.log(`Histórico conectado. ${state.projectCount} projetos disponíveis localmente.`);
 }
 await main();

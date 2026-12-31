@@ -6,7 +6,7 @@
 import { openPageStore } from "./pageStore.js";
 import { ASSET_BASE } from "./paths.js";
 import { createStaleNotice } from "./staleNotice.js";
-import { teamRequest } from "./teamClient.js";
+import { historyRequest } from "./historyClient.js";
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
@@ -80,5 +80,5 @@ export const chrome = {
   storage,
   /** Not a Chrome API: only this build has it (src/content/index.js). */
   t3plusStaleNotice: createStaleNotice({ win: globalThis, area: storage.local }),
-  lippTeamRequest: teamRequest,
+  lippHistoryRequest: historyRequest,
 };
