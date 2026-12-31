@@ -154,9 +154,9 @@ export function createCaptainShelf({ doc, win, panel, snapshot, go, changeView }
       }
       for (const { row } of group.members.values()) {
         if (!row?.matches(T.sidebarOutline) || !content.contains(row)) continue;
-        // Only combine the two known lines when the title is already on top.
+        // Outline rows put the title first. Numeric and emoji titles have no dir attribute.
         const [top, bottom] = row.children;
-        if (top?.matches("div") && bottom?.matches("div:last-child") && top.querySelector("span[dir]")) {
+        if (top?.matches("div") && bottom?.matches("div:last-child")) {
           mark(row, "data-lipp-inline", "", seen);
         }
       }

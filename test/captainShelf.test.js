@@ -69,6 +69,24 @@ test("captain shelf uses existing profiles once per group, keeps native threads 
   assert.equal(get("aside").innerHTML, initial);
 });
 
+test("grouped conversations stay compact when T3 omits dir for numeric and emoji titles", async (t) => {
+  const { get, ctrl, doc, press } = await fixture(t);
+  for (const [key, title] of [["env2:art", "2.0"], ["env1:brand", "1.7.1"], ["env2:past", "🚀"]]) {
+    const item = get('[data-sidebar-row="' + key + '"]');
+    const label = item.querySelector("span[dir]");
+    label.removeAttribute("dir");
+    label.textContent = title;
+    item.setAttribute("aria-label", title + ", Done, Game");
+  }
+  ctrl.sync();
+  assert.equal(doc.querySelectorAll("[data-lipp-inline]").length, 4);
+  assert.equal(get('[data-sidebar-row="env1:loose"]').hasAttribute("data-lipp-inline"), false);
+  await press("Usar visão original");
+  assert.equal(get("[data-lipp-inline]"), null);
+  await press("Mostrar capitães");
+  assert.equal(doc.querySelectorAll("[data-lipp-inline]").length, 4);
+});
+
 test("switching to Original survives restart without changing the captain profile or native handlers", async (t) => {
   const { get, press, create, ctrl, store } = await fixture(t);
   const before = await store.load();

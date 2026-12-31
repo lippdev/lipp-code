@@ -92,11 +92,17 @@ with sync_playwright() as p:
               <span dir="ltr" style="flex:1;text-align:left">Game Developer</span><span>2</span>
             </button></li>
             <li data-thread-item="dev:main"><div data-sidebar-row="dev:main" role="button"
+              data-testid="sidebar-row-outline" style="display:flex;flex-direction:column"
               data-sidebar-parent="group:active:studio" aria-label="Planejamento, Working, Game">
-              <span dir="ltr">Planejamento</span></div></li>
+              <div><span dir="ltr">Planejamento</span></div><div>AI</div></div></li>
             <li data-thread-item="dev:qa"><div data-sidebar-row="dev:qa" role="button"
               data-sidebar-parent="group:active:studio" aria-label="Teste da demo, Approval, Game">
               <span dir="ltr">Teste da demo</span></div></li>
+            <li><button data-sidebar-row="group:active:versions" aria-expanded="true"><span dir="ltr">Versions</span></button></li>
+            <li data-thread-item="dev:version"><div data-sidebar-row="dev:version" role="button"
+              data-testid="sidebar-row-outline" style="display:flex;flex-direction:column"
+              data-sidebar-parent="group:active:versions" aria-label="2.0, Done, Game">
+              <div><span>2.0</span></div><div>AI</div></div></li>
             <li><button data-sidebar-row="shelf:settled" aria-expanded="false">Guardadas</button></li>
         `);
         list.querySelector('[data-sidebar-row="shelf:settled"]').onclick = e => {
@@ -128,11 +134,18 @@ with sync_playwright() as p:
     expect(page.locator('.lipp-s-tile')).to_have_count(1)
     expect(page.locator('.lipp-s-name')).to_have_text('Game Developer')
     expect(page.locator('.lipp-s-badge')).to_have_text('3')
+    main_row = page.locator('[data-sidebar-row="dev:main"]')
+    version_row = page.locator('[data-sidebar-row="dev:version"]')
+    for item in (main_row, version_row):
+        expect(item).to_have_css('flex-direction', 'row')
+        expect(item.get_by_text('AI', exact=True)).to_be_visible()
+    assert main_row.bounding_box()['height'] == version_row.bounding_box()['height']
     page.locator('.lipp-s-badge').click()
     expect(panel.get_by_text('Menu inicial')).to_be_visible()
     panel.get_by_role('button', name='Fechar').click()
     page.get_by_role('button', name='Usar visão original', exact=True).click()
     expect(page.locator('.lipp-s-tile')).to_have_count(0)
+    expect(version_row).to_have_css('flex-direction', 'column')
     expect(heading.locator('[data-lipp-portrait]')).to_have_count(1)
     page.get_by_role('button', name='Mostrar capitães', exact=True).click()
     page.locator('.lipp-s-open').click()

@@ -2,6 +2,10 @@
 
 Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
 
+## 0.36.1 (2026-12-31)
+
+- Keep conversations in every group on one line in the Captains view, including titles made up of numbers, punctuation or emoji. The Original view and ungrouped chats keep their existing spacing.
+
 ## 0.36.0 (2026-12-31)
 
 - Switch between the original sidebar and a three-column captain grid beside the search field. The grid sits above your native groups and conversations. Lipp Code remembers your choice on this device.
