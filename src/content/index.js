@@ -18,6 +18,7 @@ import { createGlowCache } from "../artCache.js";
 import { createImageStore } from "../imageStore.js";
 import { createRuntimeFetcher } from "../remoteConfig.js";
 import { createSettingsStore } from "../settings.js";
+import { createCaptainStore } from "../captainModel.js";
 import { HOME_FEED_ENDPOINT } from "../hosts.js";
 import { ASSISTANT_GROUP, TASKS_BASE } from "../personal.js";
 import { STORAGE_KEYS } from "../config.js";
@@ -40,6 +41,7 @@ const app = createT3Plus({
   win: window,
   doc: document,
   settingsStore: createSettingsStore(area, changed),
+  captainStore: createCaptainStore(area, changed),
   imageStore: createImageStore(area, changed),
   botFeed: ASSISTANT_GROUP && TASKS_BASE ? createBotFeed({ area, fetchRemote }) : null,
   // Without a feed (FEED_BASE), the graphs use what T3's Usage page showed.

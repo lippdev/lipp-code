@@ -80,6 +80,64 @@ with sync_playwright() as p:
     expect(page.locator('[data-t3plus-bot], .t3plus-bot-avatar')).to_have_count(0)
     assert not errors, errors
 
+    # Existing groups get a captain only after the user selects a member.
+    # Exercise the built extension without starting a real chat or touching the clipboard.
+    page.evaluate("""() => {
+        const list = document.querySelector('[data-slot="sidebar-inner"] ul');
+        list.insertAdjacentHTML('afterbegin', `
+            <li><button data-sidebar-row="group:active:studio" aria-expanded="true"
+              style="display:flex;align-items:center;width:100%;padding:6px;gap:8px;color:inherit;background:none;border:0">
+              <svg width="12" height="12"><path d="M2 4l4 4 4-4" stroke="currentColor" fill="none"/></svg>
+              <span dir="ltr" style="flex:1;text-align:left">Game Developer</span><span>2</span>
+            </button></li>
+            <li data-thread-item="dev:main"><div data-sidebar-row="dev:main" role="button"
+              data-sidebar-parent="group:active:studio" aria-label="Planejamento, Working, Game">
+              <span dir="ltr">Planejamento</span></div></li>
+            <li data-thread-item="dev:qa"><div data-sidebar-row="dev:qa" role="button"
+              data-sidebar-parent="group:active:studio" aria-label="Teste da demo, Approval, Game">
+              <span dir="ltr">Teste da demo</span></div></li>
+            <li><button data-sidebar-row="shelf:settled" aria-expanded="false">Guardadas</button></li>
+        `);
+        list.querySelector('[data-sidebar-row="shelf:settled"]').onclick = e => {
+          e.currentTarget.setAttribute('aria-expanded', 'true');
+          list.insertAdjacentHTML('beforeend', `
+            <li data-thread-item="dev:past"><div data-sidebar-row="dev:past" role="button"
+              data-sidebar-parent="group:settled:studio" aria-label="Menu inicial, Done, Game">
+              <span dir="ltr">Menu inicial</span></div></li>`);
+        };
+        list.querySelector('button').onclick = e => {
+          e.currentTarget.setAttribute("aria-expanded", String(e.currentTarget.getAttribute("aria-expanded") !== "true"));
+        };
+        list.querySelector('[data-sidebar-row="dev:main"]').onclick = () => window.openedMain = true;
+        Object.defineProperty(navigator, "clipboard", {value: {writeText: async text => {window.copied = text;}}});
+    }""")
+    heading = page.locator('[data-sidebar-row="group:active:studio"]')
+    page.locator('[data-sidebar-row="dev:main"]').click(button='right')
+    page.get_by_role('menuitem', name='Definir como capitão').click()
+    panel = page.locator('dialog.lipp-c-panel')
+    expect(panel).to_be_visible()
+    expect(panel.get_by_text('Aguardando você')).to_be_visible()
+    panel.get_by_role('button', name='Mostrar guardadas no T3').click()
+    expect(panel.get_by_text('Menu inicial')).to_be_visible()
+    panel.get_by_role('button', name='Perfil', exact=True).click()
+    panel.get_by_role('button', name='Gato').click()
+    panel.get_by_label('Memória local').fill('Revisar checkpoints')
+    panel.get_by_role('button', name='Salvar perfil').click()
+    panel.get_by_role('button', name='Fechar').click()
+    heading.locator('svg').first.click()
+    expect(heading).to_have_attribute('aria-expanded', 'false')
+    heading.get_by_text('Game Developer').click()
+    expect(heading).to_have_attribute('aria-expanded', 'false')
+    assert page.evaluate("window.openedMain === true")
+    heading.click(button='right')
+    page.get_by_role('menuitem', name='Gerenciar capitão').click()
+    panel.get_by_role('button', name='Pedir resumo').click()
+    assert page.evaluate("window.copied === undefined")
+    panel.get_by_role('button', name='Copiar e abrir chat').click()
+    expect(panel).to_have_count(0)
+    assert 'Revisar checkpoints' in page.evaluate("window.copied")
+    assert not errors, errors
+
     # The preset is applied by T3, separately from the content script.
     preset = browser.new_page()
     icon = '<span aria-hidden="true" data-slot="project-monogram">AB</span>'

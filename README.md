@@ -10,6 +10,30 @@ Choose **Settings → Lipp Code** to switch between **OLED**, **Glass** and **Di
 - **Antigravity** uses the selected model family when reporting quotas. **Usage → Limits** supplies historical data.
 - **Groups, folders and conversations** stay under T3’s control. Rename a chat freely. Old bot markers remain ordinary text. Remove the marker in T3 if you want a shorter title. Existing groups and chats are preserved.
 
+## Group captains
+
+In the native T3 sidebar, right-click a conversation inside a group and choose **Definir como capitão**. Each group has one main conversation. The group and the chat keep their names. The new controls are in Portuguese.
+
+| Action | Result |
+| --- | --- |
+| Click the group name or pixel portrait | Open the main conversation, even when collapsed |
+| Click the arrow or press Space on the group | Toggle the native list |
+| Alt + click the group, or Alt + Enter | Open the captain panel |
+| Shift + right-click | Go straight to T3’s original menu |
+| Settings → Lipp Code → Capitães → Gerenciar | Find saved captains and remove stale links |
+
+**Conversas** lists the members T3 has loaded across sections. Expand the group and load more settled chats when needed. The portrait dot indicates work in progress, a pending decision or a failure. **Perfil** sets a portrait, color, mission and notes. These stay on this device outside appearance backups. Screenshot mode hides the controls.
+
+### Briefing the agent
+
+Choose **Ativar capitão**, review the message, then **Copiar e abrir chat**. Paste and send it in the main chat to brief the agent and request an initial summary. The agent needs T3's thread tools. You can then speak directly to it. Send an updated briefing when you change the profile or reset the agent’s context.
+
+**Comandos** prepares requests for a summary, delegation, another captain, or a T3 schedule. Check the destination before sending. The frontend does not submit messages, read conversation transcripts, run a background service or call private T3 APIs. Only the agent can perform the requested actions after you send the message. The briefing puts your mission and notes on the clipboard and in the chat when sent. Leave out secrets.
+
+Scheduled runs can consume tokens. Routines use a snapshot of the profile at creation. Before replacing or removing a captain, pause its routines in T3 or send the **Pausar rotinas** command and verify the result. Removing a local profile leaves T3 schedules and chat history intact.
+
+The idea of a main agent coordinating a group comes from [Captains](https://github.com/SoulSniper-V2/captains). This implementation uses existing T3 group IDs and requires no separate frontend.
+
 ## Compact sidebar
 
 The optional [layout](presets/compact-sidebar.json) and [theme CSS](presets/compact-sidebar.css) reproduce the compact cards used with this fork. Installation leaves your existing T3 layout and theme in place.

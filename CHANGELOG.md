@@ -2,6 +2,12 @@
 
 Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
 
+## 0.35.0 (2026-12-31)
+
+- Choose an existing conversation as the captain of a native T3 group. Click the group name to open the captain and use the arrow to expand or collapse the group.
+- Manage loaded conversations across shelves, a pixel portrait, a mission and private local notes. Shift + right-click opens T3's original context menu.
+- Prepare messages to brief the captain, summarize progress, delegate work, coordinate with another captain or manage T3 routines. Review, paste and send in T3 to run them.
+
 ## 0.34.0 (2026-12-31)
 
 - Choose OLED, Glass or Dither in Settings → Lipp Code.

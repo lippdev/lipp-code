@@ -3,7 +3,7 @@ import { SETTINGS_ROUTE, createSettingsNavItem, findSettingsNavAnchor, findSetti
 import { parseRowStatus, requestKind } from "./threadStatus.js";
 import { routerNavigate } from "./assistantHome.js";
 import { applyComposerTheme, syncBackdropAnchor, syncBackdropHosts, syncComposerSurfaces } from "./composer.js";
-import { BOT_FEED_POLL_MS, DOM_CHECK_THROTTLE_MS, HOME_FEED_POLL_MS, IMAGE_SOURCES, SAMPLE_IMAGE_PATH, T3_SELECTORS, T3PLUS, WALLPAPERS } from "./config.js";
+import { BOT_FEED_POLL_MS, DOM_CHECK_THROTTLE_MS, GROUP_ATTRIBUTES, HOME_FEED_POLL_MS, IMAGE_SOURCES, SAMPLE_IMAGE_PATH, T3_SELECTORS, T3PLUS, WALLPAPERS } from "./config.js";
 import { createHomeView } from "./homeWidgets.js";
 import { syncGlassMaterial, clearGlassMaterial } from "./glassMaterial.js";
 import { threadIdFromKey, threadKeyFromPath, threadPath } from "./threadKey.js";
@@ -16,6 +16,7 @@ import { createDemoMode } from "./demoMode.js";
 import { activeProvider } from "./activeCodex.js";
 import { providerKind } from "./homeData.js";
 import { createDomWatcher } from "./domWatcher.js";
+import { createCaptains } from "./captains.js";
 import { createFloatingPreview } from "./floatingPreview.js";
 import { computeComposerTheme } from "./gradient.js";
 import { rainTile, themeOf, withTheme } from "./themes.js";
@@ -32,6 +33,7 @@ import { findSidebarInner, scanSidebar } from "./sidebar.js";
  * deps: {
  *   win, doc,
  *   settingsStore, imageStore,             settings.js / imageStore.js
+ *   captainStore?,                         local group profiles (captainModel.js)
  *   botFeed?,                              optional read-only task project metadata
  *   backdropRenderer?,                     backdropRenderer.js (canvas dither; omitted in jsdom tests)
  *   homeFeed?,                             homeData.js createHomeFeed (home widget data, read-only)
@@ -264,6 +266,7 @@ export function createT3Plus(deps) {
   // text. Toggled in Settings -> dither-code or with Alt+Shift+D.
   const demo = createDemoMode(doc);
   const demoOn = () => state.settings.demo.enabled;
+  const captains = deps.captainStore && createCaptains({ doc, win, store: deps.captainStore, demo: demoOn });
   let demoPrune = 0;
   function syncDemo() {
     const on = demoOn();
@@ -437,6 +440,7 @@ export function createT3Plus(deps) {
       usageDitherWasShown = false;
     }
     usageReader?.sync(isUsagePage());
+    captains?.sync();
     syncDemo();
     // Last: the glow is measured from the composer, which the steps above can
     // move (the home widgets lay the new-thread hero out top-down, and the
@@ -478,6 +482,7 @@ export function createT3Plus(deps) {
   }
 
   const actions = {
+    openCaptains: () => captains?.directory(),
     setEnabled: (enabled) => persist(gradient({ enabled })),
     setMode: (mode) => persist(gradient({ mode })),
     previewAccent: (accent) => preview(gradient({ accent })),
@@ -626,6 +631,9 @@ export function createT3Plus(deps) {
   let timeline = null;
   let timelineLookup = -Infinity;
   const isNoise = (node, record) => {
+    if (record?.type === "attributes" && GROUP_ATTRIBUTES.includes(record.attributeName)) {
+      return !node.matches?.(T3_SELECTORS.sidebarRow);
+    }
     // Only the composer overlay needs class change notifications.
     if (record?.type === "attributes" && record.attributeName === "class") return !node.matches?.(T3_SELECTORS.composerOverlay);
     if (demoOn()) return false; // screenshot mode covers message text too
@@ -651,7 +659,7 @@ export function createT3Plus(deps) {
     (state.settings.usagePage.limits && isUsagePage() && usagePage.needsPools()) ||
     (doc.documentElement.hasAttribute(T3PLUS.homeAttr) && Boolean(doc.querySelector(unmarkedUsage)));
   const watcher = createDomWatcher({ win, doc, check: checkDom, throttleMs: deps.throttleMs ?? DOM_CHECK_THROTTLE_MS, isNoise, isUrgent,
-    attributeFilter: [...DRAFT_DETAILS_ATTRIBUTES, "class", T3_SELECTORS.detailsPanelAttr],
+    attributeFilter: [...DRAFT_DETAILS_ATTRIBUTES, "class", T3_SELECTORS.detailsPanelAttr, ...(captains ? GROUP_ATTRIBUTES : [])],
   });
 
   let feedTimer = null;
@@ -687,6 +695,7 @@ export function createT3Plus(deps) {
       unsubscribers.push(() => doc.removeEventListener("keydown", onDemoKey, true));
       const [settings, image] = await Promise.all([settingsStore.load(), imageStore.load()]);
       Object.assign(state, { settings, image });
+      await captains?.start();
       unsubscribers.push(
         // Other tabs (or this one) saving keeps every open T3 tab in sync.
         settingsStore.subscribe((next) => {
@@ -741,6 +750,7 @@ export function createT3Plus(deps) {
     },
     stop() {
       watcher.stop();
+      captains?.stop();
       floatingPreview.stop();
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
       panel.element.remove();

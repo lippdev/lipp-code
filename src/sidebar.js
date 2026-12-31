@@ -149,7 +149,7 @@ export function renderedSidebarSequence(inner) {
  * visible span with a dir attribute. Returns both (visible one may be null
  * while the row is being renamed).
  */
-function readRowTitle(row) {
+export function readRowTitle(row) {
   const srOnly = row.querySelector(".sr-only:not([role])");
   // Since 2026-11, T3 renders only the visible span (dir="ltr", no aria-hidden).
   const visibleTitles = [...row.querySelectorAll('span[aria-hidden="true"], span[dir]')]

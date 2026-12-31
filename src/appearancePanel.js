@@ -162,7 +162,9 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
   const predictedResetsToggle = switchButton("Predicted resets", (on) => actions.setUsagePage("predictedResets", on));
   const matchToggle = switchButton("Match colors", (on) => actions.setMatchColors(on));
   const demoToggle = switchButton("Screenshot mode", (on) => actions.setDemo(on));
+  const captainButton = button("Gerenciar", () => actions.openCaptains());
   const showCard = h("div", { class: "t3plus-card" }, [
+    row({ title: "Capitães", description: "Clique com o botão direito em uma conversa agrupada para definir o chat principal.", control: captainButton }),
     row({ title: "Usage graphs", description: "Limits, activity and spend, on the new-thread and Usage pages.", control: homeToggle }),
     row({ title: "Screenshot mode", description: "Made-up names for screenshots. Usage numbers stay real. Alt+Shift+D.", control: demoToggle }),
   ]);
@@ -253,6 +255,8 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
     usageChartsToggle.setAttribute("aria-checked", String(settings.usagePage.charts));
     predictedResetsToggle.setAttribute("aria-checked", String(settings.usagePage.predictedResets));
     demoToggle.setAttribute("aria-checked", String(settings.demo.enabled));
+    captainButton.disabled = settings.demo.enabled;
+    captainButton.title = settings.demo.enabled ? "Desative o modo de captura para gerenciar capitães" : "Gerenciar capitães";
     syncChoices();
   }
 

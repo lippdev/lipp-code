@@ -104,6 +104,12 @@ export const T3_SELECTORS = Object.freeze({
   /** Every keyboard-navigable sidebar row. Value: thread key, folder:<key>, shelf:<name>, draft:<id>. */
   sidebarRow: "[data-sidebar-row]",
   sidebarRowAttr: "data-sidebar-row",
+  // The same native group can have an outline on several shelves.
+  groupHeader: 'button[data-sidebar-row^="group:"][aria-expanded]',
+  groupLabel: ':scope > span[dir]',
+  groupedRow: '[data-thread-item] [data-sidebar-parent^="group:"][data-sidebar-row]',
+  settledShelf: '[data-sidebar-row="shelf:settled"]',
+  settledMore: '[data-sidebar-row="settled:more"]',
   /** Inside a thread row: the body holding its lines, the top line in that body, and the project name on the top line. */
   rowBody: `:scope > ${ROW_BODY}`,
   rowTopLine: `:scope > ${ROW_TOP_LINE}`,
@@ -145,6 +151,11 @@ export const SIDEBAR_ROW_PREFIX = Object.freeze({
   shelf: "shelf:",
   draft: "draft:",
 });
+
+// T3 can retarget an existing row or change a status without adding DOM nodes.
+export const GROUP_ATTRIBUTES = Object.freeze([
+  "data-sidebar-row", "data-sidebar-parent", "aria-expanded", "aria-busy", "aria-label",
+]);
 
 // T3 composer draft persistence; read only the current draft's identity fields.
 export const T3_DRAFTS_STORAGE_KEY = "t3code:composer-drafts:v1";
@@ -240,6 +251,7 @@ export const STORAGE_KEYS = Object.freeze({
   /** What T3's Usage page showed: limits, their history and daily amounts (pageUsage.js). */
   pageUsage: "t3plus.pageUsage.v1",
   codexReadings: "lipp.codexReadings.v1",
+  captains: "lipp.captains.v1",
   resetSignal: "t3plus.resetSignal.v1",
   /** Assistant group view state: { expanded } (a viewing choice, local). */
   assistantGroup: "t3plus.assistantGroup.v1",
