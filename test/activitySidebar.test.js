@@ -179,6 +179,19 @@ test("avatar sends only on submit and reuses the linked T3 conversation", async 
   assert.equal(sent.length, 1);
 });
 
+test("offline refresh is silent and keeps the last history and retry button", async t => {
+  const { doc, flush } = await setup(t, createFakeChromeStorage(), async (action, payload) => {
+    if (payload.refresh) throw Error("offline");
+    return { environmentId: "env1", rows: [{ id: "old", settled: true, title: "Archive", project: "Storefront" }] };
+  });
+  const refresh = doc.querySelector(".la-controls button");
+  refresh.click();
+  await flush();
+  assert.equal(doc.querySelector('.la-history [role="status"]').textContent, "");
+  assert.ok(doc.querySelector('[data-key="env1:old"]'));
+  assert.equal(refresh.disabled, false);
+});
+
 test("a sidebar with no open threads can still show local history", async t => {
   const { doc, native, flush } = await setup(t, createFakeChromeStorage(), async () => ({
     environmentId: "env1", rows: [{ id: "only", settled: true, title: "Archive", project: "Storefront" }],

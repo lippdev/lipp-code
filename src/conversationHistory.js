@@ -51,7 +51,7 @@ export function createConversationHistory(doc, { request, changed }) {
     } catch {
       if (id !== generation) return;
       refresh.disabled = false;
-      setText(status, "Histórico parcial. Reconecte o serviço local da equipe e atualize.");
+      setText(status, "");
     }
     changed();
   }
