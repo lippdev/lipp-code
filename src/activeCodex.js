@@ -45,3 +45,18 @@ export function accountFeed(feed, entry) {
     codex: { ...feed.codex, accounts: [{ ...account, plan: "" }] },
   };
 }
+
+// The provider picker receives the same snapshots T3 uses for its own limits.
+// Keep only display fields, never the provider's credentials or configuration.
+export function gravityLimits(doc) {
+  const picker = doc.querySelector(T3_SELECTORS.modelPicker);
+  const props = propsOf(picker, (p) => Array.isArray(p.instanceEntries) && p.activeInstanceId);
+  const entries = props?.instanceEntries.filter(e => e.driverKind === "antigravity") ?? [];
+  const entry = entries.find(e => e.instanceId === props.activeInstanceId) ?? (entries.length === 1 ? entries[0] : null);
+  const limits = entry?.snapshot?.usageLimits ?? entry?.usageLimits;
+  if (!Array.isArray(limits?.windows)) return null;
+  const windows = limits.windows.filter(w => Number.isFinite(w.usedPercent) && ["weekly", "session"].includes(w.kind))
+    .map(w => ({ kind: w.kind, usedPercent: w.usedPercent, resetsAt: w.resetsAt,
+      label: w.id?.startsWith("3p-") ? "Claude / GPT" : w.id?.startsWith("gemini-") ? "Gemini" : w.label }));
+  return windows.length ? { windows, checkedAt: limits.checkedAt } : null;
+}

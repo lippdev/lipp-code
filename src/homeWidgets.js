@@ -1,4 +1,4 @@
-import { activeCodex, accountFeed } from "./activeCodex.js";
+import { activeCodex, accountFeed, gravityLimits } from "./activeCodex.js";
 import { T3PLUS } from "./config.js";
 import { createTooltip } from "./homeTooltip.js";
 import { createBuilder } from "./dom.js";
@@ -265,12 +265,42 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
     const button = h("button", { type: "button", class: "t3plus-button t3plus-w-start-button", text: "Show my graphs" });
     button.addEventListener("click", () => openUsage?.());
     return card("start", "Usage graphs", "gauge", null, [
-      h("p", { class: "t3plus-w-start-text", text: "See your Codex and Claude limits, activity and spend here. This opens T3's Usage page once to read them." }),
+      h("p", { class: "t3plus-w-start-text", text: "See your Codex, Claude and Antigravity limits, activity and spend here. This opens T3's Usage page once to read them." }),
       button,
     ]);
   }
 
+  function gravityCard(feed, now) {
+    const accounts = feed?.antigravity ?? [];
+    const rows = [];
+    for (const account of accounts) {
+      for (const w of account.windows) {
+        const family = /claude|gpt/i.test(w.label) ? "Claude / GPT" : "Gemini";
+        const period = w.kind === "session" ? "5h" : "Weekly";
+        const name = [accounts.length > 1 && account.label, family, period].filter(Boolean).join(" · ");
+        const left = Math.max(0, Math.min(100, 100 - w.usedPercent));
+        const reset = Date.parse(w.resetsAt);
+        const when = reset > now.getTime() ? fmtWhen(reset, now.getTime()) : "";
+        const bar = h("meter", { min: "0", max: "100", value: String(left), "aria-label": name });
+        rows.push(h("div", { class: "lipp-quota", title: when ? `Resets ${when}` : name }, [
+          h("span", { text: name }), bar, h("strong", { text: formatPercent(left) }),
+        ]));
+      }
+    }
+    if (!rows.length) {
+      const refresh = h("button", { class: "t3plus-button", type: "button", text: "Refresh in Usage → Limits" });
+      refresh.addEventListener("click", () => openUsage?.());
+      rows.push(refresh);
+    }
+    return card("pool t3plus-w-antigravity", "Antigravity pool", "gauge",
+      [feed && readAtNote(feed, "antigravity", now) || h("span", { class: "t3plus-w-muted", text: "Left" })], rows);
+  }
+
   function poolCard(feed, kind, now, detailed = false) {
+    if (kind === "antigravity" && (!feed?.antigravity?.length || feed.antigravity.some(a =>
+      a.windows.length !== 1 || a.windows[0].kind !== "weekly" || /claude|gpt/i.test(a.windows[0].label)))) {
+      return gravityCard(feed, now);
+    }
     const title = kind === "codex" ? (feed?.selectedLabel ? `Codex · ${feed.selectedLabel}` : "Codex pool") : `${PROVIDER_LABELS[kind]} pool`;
     // Seven days is the deliberately bounded zoom-out view. A pinch can then
     // focus on any day without making the chart's labels or projection vanish.
@@ -558,8 +588,13 @@ export function createHomeView(doc, { variant = "home", openUsage = null } = {})
       if (feed?.source === "page" && feed.codex && variant !== "limits") {
         feed = accountFeed(feed, activeCodex(doc));
       }
+      const live = (feed || variant === "pool") && variant !== "limits" ? gravityLimits(doc) : null;
+      if (live && (!feed?.readAt?.antigravity || Date.parse(live.checkedAt) >= feed.readAt.antigravity)) {
+        feed = { ...feed, antigravity: [live], antigravitySeries: [],
+          readAt: { ...feed?.readAt, antigravity: Date.parse(live.checkedAt) || now.getTime() } };
+      }
       const minute = Math.floor(now.getTime() / 60000);
-      const next = JSON.stringify([feed?.selectedLabel, feed?.codex?.accounts[0]?.instanceId, feed?.generatedAt ?? null, model.profile?.id ?? null, model.kind ?? null, minute, model.predictedResets !== false, feed?.codexReset?.at ?? null, feed?.claudeReset?.at ?? null]);
+      const next = JSON.stringify([feed?.antigravity, feed?.selectedLabel, feed?.codex?.accounts[0]?.instanceId, feed?.generatedAt ?? null, model.profile?.id ?? null, model.kind ?? null, minute, model.predictedResets !== false, feed?.codexReset?.at ?? null, feed?.claudeReset?.at ?? null]);
       if (next === signature) {
         // Same cards: repaint only if the pixel ratio or cell size changed (size: each canvas's ResizeObserver).
         for (const d of dithers) d.refresh();

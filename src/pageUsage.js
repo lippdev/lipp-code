@@ -40,11 +40,11 @@ export function parseDuration(text) {
 
 /** One limit's label: "Work: 62% left, resets in 2d 4h, 31% of the window left". */
 export function parseLimitLabel(label, now) {
-  const match = /^(.*): (\d+(?:\.\d+)?)% left(.*)$/s.exec(label ?? "");
+  const match = /^(.*): (\d+(?:\.\d+)?)% (left|used)(.*)$/s.exec(label ?? "");
   if (!match) return null;
-  const resets = /resets (now|in ([\ddhm ]+))/.exec(match[3]);
+  const resets = /resets (now|in ([\ddhm ]+))/.exec(match[4]);
   const after = resets ? (resets[1] === "now" ? 0 : parseDuration(resets[2])) : null;
-  return { name: match[1].trim(), usedPercent: 100 - Math.min(100, Number(match[2])), resetsAt: after === null ? null : new Date(now + after).toISOString() };
+  return { name: match[1].trim(), usedPercent: match[3] === "used" ? Math.min(100, Number(match[2])) : 100 - Math.min(100, Number(match[2])), resetsAt: after === null ? null : new Date(now + after).toISOString() };
 }
 
 const WINDOWS = [
@@ -72,7 +72,10 @@ export function readLimits(doc, now) {
     const accounts = new Map();
     for (const pool of section.querySelectorAll('[class*="@container/pool"]')) {
       const title = pool.parentElement.firstElementChild?.firstElementChild?.textContent.trim() ?? "";
-      const window = WINDOWS.find(([pattern]) => pattern.test(title))?.[1];
+      const gravity = kind === "antigravity";
+      const period = gravity ? title.match(/\b(weekly|session|5[- ]?h)\b/i)?.[0] : title;
+      const base = WINDOWS.find(([pattern]) => pattern.test(period ?? ""))?.[1];
+      const window = gravity && base ? { ...base, label: title.slice(0, 40) } : base;
       if (!window) continue;
       [...pool.querySelectorAll("button[aria-label]")].forEach((button, index) => {
         const limit = parseLimitLabel(button.getAttribute("aria-label"), now);
@@ -89,7 +92,7 @@ export function readLimits(doc, now) {
       });
     }
     const list = [...accounts].sort(([a], [b]) => a - b).map(([, account]) => account);
-    if (list.some((a) => a.windows.some((w) => w.kind === "weekly"))) out[kind] = list;
+    if ((kind === "antigravity" && list.length) || list.some((a) => a.windows.some((w) => w.kind === "weekly"))) out[kind] = list;
   }
   return Object.keys(out).length ? out : null;
 }

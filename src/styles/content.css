@@ -186,6 +186,18 @@ html .t3plus-preview[data-lipp-style]:not([data-backdrop="off"]) .t3plus-preview
   html[data-lipp-style="dither"] { --lipp-fill: #020906; }
 }
 
+.lipp-quota {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(2rem, 1fr) 3.2em;
+  align-items: center;
+  gap: .5rem;
+  font-size: .75rem;
+  line-height: 1.6;
+}
+.lipp-quota meter { width: 100%; height: .85rem; }
+.lipp-quota meter::-webkit-meter-optimum-value { background: #9986e7; }
+.lipp-quota strong { text-align: right; font-variant-numeric: tabular-nums; }
+
 /* ---------- Backdrop layer ---------- */
 
 /* isolation keeps the z-index:-1 layer above the pane's own opaque background

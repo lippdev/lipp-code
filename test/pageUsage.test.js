@@ -1,3 +1,4 @@
+import { createHomeView } from "../src/homeWidgets.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STORAGE_KEYS, T3PLUS } from "../src/config.js";
@@ -241,5 +242,31 @@ test("the reader waits for a still page, and stops when the page goes", async ()
   const before = page.shown.length;
   for (const timer of timers) await timer.fn();
   assert.equal(page.shown.length, before);
+  dom.window.close();
+});
+
+test("Antigravity renders both model families from the picker before Usage is opened", () => {
+  const dom = createDom("/draft/a", '<button data-chat-provider-model-picker></button>');
+  const doc = dom.window.document;
+  const windows = ["gemini-weekly", "gemini-5h", "3p-weekly", "3p-5h"].map((id, i) => ({
+    id, kind: id.endsWith("5h") ? "session" : "weekly", usedPercent: i * 10,
+  }));
+  const entry = { instanceId: "ag", driverKind: "antigravity", snapshot: { usageLimits: { windows } } };
+  doc.querySelector("button").__reactFiber$test = { memoizedProps: { activeInstanceId: "ag", instanceEntries: [entry] } };
+  const view = createHomeView(doc, { variant: "pool" });
+  view.update({ kind: "antigravity", feed: null });
+  assert.deepEqual([...view.element.querySelectorAll("meter")].map(m => m.value), [100, 90, 80, 70]);
+  assert.match(view.element.textContent, /Claude \/ GPT/);
+  dom.window.close();
+});
+
+test("Antigravity reads prefixed periods and used percentages from Limits", () => {
+  const dom = createDom("/usage", limitsHtml({ Antigravity: {
+    Weekly: ["A: 96% left"], Session: ["A: 4% used"],
+    "Claude and GPT weekly": ["A: 14% used"], "Claude and GPT session": ["A: 25% left"],
+  } }));
+  const limits = readLimits(dom.window.document, NOW);
+  const feed = feedOf(mergeReading(empty, { limits }, NOW), NOW);
+  assert.deepEqual(feed.antigravity[0].windows.map(w => w.usedPercent), [4, 4, 14, 75]);
   dom.window.close();
 });
