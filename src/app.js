@@ -85,11 +85,14 @@ import {
  *   assetUrl(path) -> string,              chrome.runtime.getURL in the extension
  *   prepareImage?(file, limits) -> record, defaults to prepareImageFile
  *   isAlive?() -> boolean, throttleMs?,
+ *   nativeSidebar?,                        leave thread layout and interactions to T3
  * }
  */
 export function createT3Plus(deps) {
   const { win, doc, settingsStore, imageStore, profileViewStore, configProvider, botStore, groupViewStore, assetUrl } = deps;
-  const projectProfileStore = deps.projectProfileStore ?? null;
+  // Host policy, separate from saved preferences and imported backups.
+  const nativeSidebar = deps.nativeSidebar === true;
+  const projectProfileStore = nativeSidebar ? null : deps.projectProfileStore ?? null;
   const prepareImage = deps.prepareImage ?? prepareImageFile;
   const assistantGroup = deps.assistantGroup ?? null;
 
@@ -185,10 +188,10 @@ export function createT3Plus(deps) {
     panel.update({
       ...state,
       config: { ...state.loaded, profiles: state.loaded.config.profiles, local: state.local },
-      bots: botsForPanel(),
+      bots: nativeSidebar ? [] : botsForPanel(),
       botMarker: state.botMarker,
-      projects: projectsForPanel(),
-      routineGroups: routineGroupsForPanel(),
+      projects: nativeSidebar ? [] : projectsForPanel(),
+      routineGroups: nativeSidebar ? [] : routineGroupsForPanel(),
     });
   }
 
@@ -277,7 +280,7 @@ export function createT3Plus(deps) {
   }
 
   function activeProfile() {
-    return state.settings.sidebar.profiles ? resolveActiveProfile(state.loaded.config, state.view) : null;
+    return !nativeSidebar && state.settings.sidebar.profiles ? resolveActiveProfile(state.loaded.config, state.view) : null;
   }
 
   function isMember(profile, key) {
@@ -895,7 +898,6 @@ export function createT3Plus(deps) {
       api.stop();
       return;
     }
-    const profile = activeProfile();
     heroShown = Boolean(findHero());
     syncSettingsSection();
     const result = syncComposerSurfaces(doc, state.settings.glass.enabled);
@@ -905,10 +907,16 @@ export function createT3Plus(deps) {
       warnedOrphans = true;
       win.console?.warn?.("Lipp Code: found a composer editor without T3's surface/body hooks. Update src/config.js selectors.");
     }
-    syncSidebar(profile);
-    if (state.group) assistantHome.sync();
-    else assistantHome.stop();
-    syncCompactHeader();
+    if (!nativeSidebar) {
+      syncSidebar(activeProfile());
+      if (state.group) assistantHome.sync();
+      else assistantHome.stop();
+      syncCompactHeader();
+    } else if (deps.tasksFeed) {
+      // Task details may read a thread's status without decorating its row.
+      const inner = findSidebarInner(doc);
+      lastScan = inner ? scanSidebar(inner) : null;
+    }
     syncHome();
     syncThreadDetails();
     floatingPreview.sync();
@@ -1146,7 +1154,7 @@ export function createT3Plus(deps) {
       ? { environmentId: environmentId ?? key.slice(0, key.indexOf(":")), threadId: id }
       : null;
   }
-  const panel = createAppearancePanel(doc, actions, { assetUrl, drawTheme: deps.backdropRenderer?.themeArt });
+  const panel = createAppearancePanel(doc, actions, { assetUrl, drawTheme: deps.backdropRenderer?.themeArt, nativeSidebar });
   const openUsage = () => {
     usageReader?.wantLimits();
     routerNavigate(win, "/usage");
@@ -1200,7 +1208,7 @@ export function createT3Plus(deps) {
   });
   const floatingPreview = createFloatingPreview({ win, doc });
 
-  const bar = createProfileBar(doc, actions);
+  const bar = nativeSidebar ? null : createProfileBar(doc, actions);
   // Streaming chat text lands inside T3's message list, which holds nothing
   // dither-code decorates or measures: those mutations never schedule a check.
   let timeline = null;
@@ -1273,23 +1281,24 @@ export function createT3Plus(deps) {
     async start() {
       // A copy orphaned by an extension reload may have left its UI behind.
       doc.getElementById(panel.element.id)?.remove();
-      doc.getElementById(bar.element.id)?.remove();
+      if (bar) doc.getElementById(bar.element.id)?.remove();
       for (const old of doc.querySelectorAll(`[${T3PLUS.settingsNavAttr}]`)) old.closest("li")?.remove();
       doc.addEventListener("click", onSettingsClick, true);
       unsubscribers.push(() => doc.removeEventListener("click", onSettingsClick, true));
-      doc.addEventListener("click", onSettleClick, true);
-      unsubscribers.push(() => {
-        doc.removeEventListener("click", onSettleClick, true);
-        clearPendingSettle();
-      });
+      if (!nativeSidebar) {
+        doc.documentElement.setAttribute("data-t3plus-sidebar", "");
+        doc.addEventListener("click", onSettleClick, true);
+        doc.addEventListener("pointerover", onSidebarPointer, { passive: true });
+        doc.addEventListener("pointerout", onSidebarPointer, { passive: true });
+        unsubscribers.push(() => {
+          doc.documentElement.removeAttribute("data-t3plus-sidebar");
+          doc.removeEventListener("click", onSettleClick, true);
+          doc.removeEventListener("pointerover", onSidebarPointer);
+          doc.removeEventListener("pointerout", onSidebarPointer);
+        });
+      }
       doc.addEventListener("keydown", onDemoKey, true);
       unsubscribers.push(() => doc.removeEventListener("keydown", onDemoKey, true));
-      doc.addEventListener("pointerover", onSidebarPointer, { passive: true });
-      doc.addEventListener("pointerout", onSidebarPointer, { passive: true });
-      unsubscribers.push(() => {
-        doc.removeEventListener("pointerover", onSidebarPointer);
-        doc.removeEventListener("pointerout", onSidebarPointer);
-      });
       const [settings, image, view, botPrefs, knownBots, local, groupView] = await Promise.all([
         settingsStore.load(),
         imageStore.load(),
@@ -1375,7 +1384,7 @@ export function createT3Plus(deps) {
       const onResize = () => watcher.schedule();
       win.addEventListener?.("resize", onResize, { passive: true });
       unsubscribers.push(() => win.removeEventListener?.("resize", onResize));
-      if (deps.botFeed) {
+      if (deps.botFeed && (!nativeSidebar || assistantGroup)) {
         state.botFeed = await deps.botFeed.readCache().catch(() => null);
         feedTimer = win.setInterval(() => {
           if (doc.visibilityState !== "hidden" && botFeedWanted()) refreshBotFeed();
@@ -1391,7 +1400,7 @@ export function createT3Plus(deps) {
         unsubscribers.push(() => win.clearInterval(homeTimer));
       }
       draftDetails.start();
-      watchPopups();
+      if (!nativeSidebar) watchPopups();
       unsubscribers.push(() => {
         popupObserver?.disconnect();
         portalObserver?.disconnect();
@@ -1413,7 +1422,7 @@ export function createT3Plus(deps) {
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
       panel.element.remove();
       settingsNav.element.remove();
-      bar.element.remove();
+      bar?.element.remove();
       home.element.remove();
       home.destroy();
       usagePage.stop();
@@ -1436,9 +1445,11 @@ export function createT3Plus(deps) {
       doc.documentElement.removeAttribute(T3PLUS.homeAttr);
       clearHeroOverlays();
       for (const el of doc.querySelectorAll(`[${T3PLUS.usageHiddenAttr}]`)) el.removeAttribute(T3PLUS.usageHiddenAttr);
-      clearProfileVisibility(doc.documentElement);
-      clearAssistantGroup(doc.documentElement);
-      clearBotDecoration(doc.documentElement);
+      if (!nativeSidebar) {
+        clearProfileVisibility(doc.documentElement);
+        clearAssistantGroup(doc.documentElement);
+        clearBotDecoration(doc.documentElement);
+      }
       syncComposerSurfaces(doc, false);
       clearGlassMaterial(doc);
       syncBackdropHosts(doc, false);

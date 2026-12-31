@@ -5,16 +5,12 @@ Choose **OLED**, **Glass** or **Dither** under **Settings → Lipp Code**.
 Dither uses static pixel rain along the outer edges and keeps the reading area clear.
 The Codex widget reads the selected account’s limits from the model picker and keeps a local fallback per environment and instance. **Usage → Limits** supplies historical points.
 
-## Bot threads
+## Native T3 sidebar
 
-In T3, rename a top-level conversation to `[[dither-code:bot:v1]] Orchestrator`.
-Keep a space between the marker and the name. The marker can also go at the end.
-Pin the thread to keep it handy. With **Bot faces** enabled, the thread gets a
-face once it appears in the sidebar. Choose its shape and color under
-**Settings → Lipp Code → Bots**. Remove the marker to use an ordinary title again.
-
-The title changes how the conversation looks. Give the assistant its instructions
-in the conversation itself. The marker does not schedule tasks or start a run.
+Lipp Code leaves thread rows, folders, menus, status labels and navigation to T3.
+Saved dither-code sidebar preferences have no effect. Bot markers in existing
+thread titles appear as ordinary text. Screenshot mode still masks private
+names when you turn it on.
 
 ## Install or refresh the desktop frontend
 
@@ -36,7 +32,7 @@ original project and are retained for reference.
 <details>
 <summary>Upstream documentation and attribution</summary>
 
-# dither-code
+# Upstream dither-code documentation
 
 [![Latest release](https://img.shields.io/github/v/release/alextyhwang/dither-code?display_name=tag&sort=semver&color=766dff)](https://github.com/alextyhwang/dither-code/releases/latest)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-766dff)](LICENSE)

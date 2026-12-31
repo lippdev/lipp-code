@@ -47,7 +47,7 @@ export function ensurePanelMounted(container, panel) {
  *   bots: [{ key, title, titleLabel, prefs: { shape, color }, view, preview }], botMessage,
  * }
  */
-export function createAppearancePanel(doc, actions, { assetUrl = (path) => path, drawTheme = null } = {}) {
+export function createAppearancePanel(doc, actions, { assetUrl = (path) => path, drawTheme = null, nativeSidebar = false } = {}) {
   const h = createBuilder(doc);
   const desktop = isDesktopApp(doc.defaultView);
   const row = ({ title, description, control, extra }) => {
@@ -128,7 +128,7 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
   const preview = h("div", { class: "t3plus-preview", "aria-hidden": "true" }, [
     h("div", { class: "t3plus-preview-sidebar" }, [
       h("div", { class: "t3plus-preview-search", text: "Search" }),
-      previewBots,
+      !nativeSidebar && previewBots,
       previewRow("AA", "#0e9f6e", "acme-api", "Fix login redirect", "5h"),
       previewRow("N", "#16a34a", "notes", "Weekly notes and reading list", "58m"),
     ]),
@@ -246,9 +246,9 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
   const configStatus = h("p", { class: "t3plus-status", role: "status", "aria-live": "polite" });
   const showCard = h("div", { class: "t3plus-card" }, [
     row({ title: "Usage graphs", description: "Limits, activity and spend, on the new-thread and Usage pages.", control: homeToggle }),
-    row({ title: "Bot faces", description: `Add ${DEFAULT_BOT_MARKER} to a thread's title to give it a face.`, control: botsToggle }),
-    row({ title: "Profile tabs", description: "Show profile tabs above the thread list.", control: profilesToggle }),
-    row({ title: "Title first", description: "Put thread titles above project and branch.", control: titleFirstToggle }),
+    !nativeSidebar && row({ title: "Bot faces", description: `Add ${DEFAULT_BOT_MARKER} to a thread's title to give it a face.`, control: botsToggle }),
+    !nativeSidebar && row({ title: "Profile tabs", description: "Show profile tabs above the thread list.", control: profilesToggle }),
+    !nativeSidebar && row({ title: "Title first", description: "Put thread titles above project and branch.", control: titleFirstToggle }),
     row({ title: "Screenshot mode", description: "Made-up names for screenshots. Usage numbers stay real. Alt+Shift+D.", control: demoToggle }),
   ]);
 
@@ -265,7 +265,7 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
       row({ title: "Match colors", description: "The send button, Activity and switches take the theme's color.", control: matchToggle }),
 
       // The desktop app always keeps the logo row (app.js syncCompactHeader).
-      desktop ? null : row({ title: "Compact sidebar header", description: "Hide the logo row and move the sidebar button up.", control: compactToggle }),
+      desktop || nativeSidebar ? null : row({ title: "Compact sidebar header", description: "Hide the logo row and move the sidebar button up.", control: compactToggle }),
       row({ title: "Usage widgets", description: "Show graphs under the new-thread composer.", control: moreHomeToggle }),
       row({ title: "Usage page limits", description: "Show provider limits on the Usage page.", control: usageLimitsToggle }),
       row({ title: "Usage page charts", description: "Show pixel charts on the Usage page.", control: usageChartsToggle }),
@@ -520,9 +520,9 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
     lookCard,
     h("h3", { class: "t3plus-subsection-title", text: "Show" }),
     showCard,
-    profilesGroup,
-    routineGroup,
-    botsGroup,
+    !nativeSidebar && profilesGroup,
+    !nativeSidebar && routineGroup,
+    !nativeSidebar && botsGroup,
     moreOptions,
   ]);
 
@@ -564,7 +564,7 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
     matchToggle.setAttribute("aria-checked", String(g.matchColors));
 
     preview.dataset.backdrop = g.enabled ? g.mode : "off";
-    updatePreviewBots(state.bots ?? []);
+    if (!nativeSidebar) updatePreviewBots(state.bots ?? []);
     preview.dataset.glass = String(settings.glass.enabled);
     setText(status, message);
 
@@ -582,6 +582,10 @@ export function createAppearancePanel(doc, actions, { assetUrl = (path) => path,
     compactToggle.setAttribute("aria-checked", String(settings.sidebar.compactHeader));
     titleFirstToggle.setAttribute("aria-checked", String(settings.sidebar.titleFirst));
     demoToggle.setAttribute("aria-checked", String(settings.demo.enabled));
+    if (nativeSidebar) {
+      syncChoices();
+      return;
+    }
     const config = state.config;
     if (config) {
       for (const [value, input] of Object.entries(sourceInputs)) input.checked = config.local.use === value;

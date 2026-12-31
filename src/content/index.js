@@ -16,7 +16,6 @@ import { createPageUsage } from "../pageUsage.js";
 import { createTasksFeed } from "../tasks.js";
 import { createCalendarFeed } from "../calendar.js";
 import { createBotStore } from "../bots.js";
-import { createProjectProfileStore } from "../projectProfiles.js";
 import { setBotArtEncoder } from "../botArt.js";
 import { assembleApng } from "../apng.js";
 import { createArtCache, createGlowCache } from "../artCache.js";
@@ -102,7 +101,8 @@ const app = createT3Plus({
   configProvider: createConfigProvider({ area, changedEvent: changed, fetchRemote }),
   botStore: createBotStore(area, changed),
   groupViewStore: createGroupViewStore(area, changed),
-  projectProfileStore: createProjectProfileStore(area, changed),
+  // Both desktop and extension leave the thread list entirely to T3.
+  nativeSidebar: true,
   botFeed: createBotFeed({ area, fetchRemote }),
   // Without a feed (FEED_BASE), the graphs use what T3's Usage page showed.
   homeFeed: HOME_FEED_ENDPOINT ? createHomeFeed({ area, fetchRemote }) : createPageUsage({ area }),

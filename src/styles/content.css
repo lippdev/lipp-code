@@ -1119,7 +1119,7 @@ li[data-t3plus-routine] > :is([data-sidebar-row], .t3plus-standin-row):is(:hover
 /* T3 fades a thread it has already shown you to 70% while it works (Working,
    Setting up), but not while it waits on its sub-threads, so running rows
    flickered between two strengths. Working and waiting rows read the same. */
-[data-sidebar-row][role="button"].opacity-70 {
+html[data-t3plus-sidebar] [data-sidebar-row][role="button"].opacity-70 {
   opacity: 1 !important;
 }
 
@@ -3628,23 +3628,23 @@ html li[data-t3plus-group="item"] > [data-sidebar-row][role="button"]:not([data-
    bare text node in T3's status span (SidebarThreadRow.tsx), so the span's
    font size is zeroed and the time span gets T3's text-xs back. The row's
    aria-label still names the status. */
-[data-sidebar-row] .group\/sidebar-status-slot > span > span.inline-flex.font-medium {
+html[data-t3plus-sidebar] [data-sidebar-row] .group\/sidebar-status-slot > span > span.inline-flex.font-medium {
   gap: 0 !important;
   font-size: 0 !important;
 }
-[data-sidebar-row] .group\/sidebar-status-slot > span > span.inline-flex.font-medium > span {
+html[data-t3plus-sidebar] [data-sidebar-row] .group\/sidebar-status-slot > span > span.inline-flex.font-medium > span {
   margin-left: 0.25rem;
   font-size: 0.75rem;
   line-height: 1rem;
 }
 /* Woke (a snoozed thread came back) keeps its alarm icon, a button T3 owns. */
-[data-sidebar-row] .group\/sidebar-status-slot button.font-medium > span[role="status"] {
+html[data-t3plus-sidebar] [data-sidebar-row] .group\/sidebar-status-slot button.font-medium > span[role="status"] {
   display: none;
 }
 
 /* Settle is just its check mark (the label is in its tooltip and aria-label),
    so the title keeps more room on hover. */
-[data-sidebar-row] button[aria-label="Settle thread"] {
+html[data-t3plus-sidebar] [data-sidebar-row] button[aria-label="Settle thread"] {
   gap: 0 !important;
   font-size: 0 !important;
 }
