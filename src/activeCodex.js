@@ -48,6 +48,14 @@ export function accountFeed(feed, entry) {
 
 // The provider picker receives the same snapshots T3 uses for its own limits.
 // Keep only display fields, never the provider's credentials or configuration.
+export function gravityFamily(doc) {
+  const picker = doc.querySelector(T3_SELECTORS.modelPicker);
+  const props = propsOf(picker, p => p.activeInstanceId && Array.isArray(p.instanceEntries));
+  const active = props?.instanceEntries.find(e => e.instanceId === props.activeInstanceId);
+  const model = props?.model || picker?.getAttribute("aria-label") || picker?.textContent;
+  return active?.driverKind === "antigravity" && /claude|gpt|opus|sonnet|haiku/i.test(model) ? "Claude / GPT" : "Gemini";
+}
+
 export function gravityLimits(doc) {
   const picker = doc.querySelector(T3_SELECTORS.modelPicker);
   const props = propsOf(picker, (p) => Array.isArray(p.instanceEntries) && p.activeInstanceId);
@@ -58,5 +66,5 @@ export function gravityLimits(doc) {
   const windows = limits.windows.filter(w => Number.isFinite(w.usedPercent) && ["weekly", "session"].includes(w.kind))
     .map(w => ({ kind: w.kind, usedPercent: w.usedPercent, resetsAt: w.resetsAt,
       label: w.id?.startsWith("3p-") ? "Claude / GPT" : w.id?.startsWith("gemini-") ? "Gemini" : w.label }));
-  return windows.length ? { windows, checkedAt: limits.checkedAt } : null;
+  return windows.length ? { windows, label: entry.displayName || "Antigravity", checkedAt: limits.checkedAt } : null;
 }

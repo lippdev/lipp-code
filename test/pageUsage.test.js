@@ -255,8 +255,14 @@ test("Antigravity renders both model families from the picker before Usage is op
   doc.querySelector("button").__reactFiber$test = { memoizedProps: { activeInstanceId: "ag", instanceEntries: [entry] } };
   const view = createHomeView(doc, { variant: "pool" });
   view.update({ kind: "antigravity", feed: null });
-  assert.deepEqual([...view.element.querySelectorAll("meter")].map(m => m.value), [100, 90, 80, 70]);
+  assert.ok(view.element.querySelector(".t3plus-w-plot"));
+  assert.match(view.element.textContent, /Antigravity · Gemini/);
+  assert.match(view.element.textContent, /100%/);
+  doc.querySelector("button").__reactFiber$test.memoizedProps.model = "claude-opus";
+  view.update({ kind: "antigravity", feed: null });
   assert.match(view.element.textContent, /Claude \/ GPT/);
+  assert.match(view.element.textContent, /80%/);
+  assert.ok(view.element.querySelector(".t3plus-w-plot"));
   dom.window.close();
 });
 
@@ -267,6 +273,8 @@ test("Antigravity reads prefixed periods and used percentages from Limits", () =
   } }));
   const limits = readLimits(dom.window.document, NOW);
   const feed = feedOf(mergeReading(empty, { limits }, NOW), NOW);
+  assert.equal(feed.gravityHistory.Gemini[0].left, 96);
+  assert.equal(feed.gravityHistory["Claude / GPT"][0].left, 86);
   assert.deepEqual(feed.antigravity[0].windows.map(w => w.usedPercent), [4, 4, 14, 75]);
   dom.window.close();
 });

@@ -1,6 +1,6 @@
 import { limitInstance } from "./activeCodex.js";
 import { STORAGE_KEYS, T3_SELECTORS } from "./config.js";
-import { dayKey, parseHomeFeedText, poolModel } from "./homeData.js";
+import { gravityGroup, dayKey, parseHomeFeedText, poolModel } from "./homeData.js";
 import { parseAmount } from "./usageRanges.js";
 import { RESET_KINDS, expectedSignal, trackReset, weeklyEnds } from "./resetSignal.js";
 
@@ -153,6 +153,19 @@ export function mergeReading(record, { limits = null, days = null, settled = tru
       && !(p[2] < point[2] && now - p[0] * 1000 < LOADING_MS));
     const last = series.at(-1);
     if (!last || last[1] !== point[1] || last[2] !== point[2] || point[0] - last[0] >= SERIES_STEP / 1000) series.push(point);
+    if (kind === "antigravity") {
+      next.series.gravityHistory = {};
+      for (const family of ["Gemini", "Claude / GPT"]) {
+        const weeks = accounts.flatMap(a => a.windows.filter(w => w.kind === "weekly" && gravityGroup(w) === family));
+        if (!weeks.length) continue;
+        const cap = weeks.length * 100;
+        const left = weeks.reduce((sum, w) => sum + 100 - w.usedPercent, 0);
+        const points = (record.series.gravityHistory?.[family] ?? [])
+          .filter(p => p.cap === cap && p.t >= now - SERIES_KEEP && p.t <= now).slice(-1999);
+        if (points.at(-1)?.left !== left || now - points.at(-1).t >= SERIES_STEP) points.push({ t: now, left, cap });
+        next.series.gravityHistory[family] = points;
+      }
+    }
     if (kind === "codex") {
       // Never reuse pooled history or assign another account's points by column position.
       next.series.byAccount = accounts.map(({ label, windows, instanceId }) => {
@@ -215,7 +228,7 @@ export function feedOf(record, now) {
     const id = record.limits.codex.accounts[i].instanceId;
     if (id) a.instanceId = id;
   });
-  return feed && { ...feed, codexHistory: record.series.byAccount ?? [], source: "page", readAt: { codex: at("codex"), claude: at("claude"), antigravity: at("antigravity") } };
+  return feed && { ...feed, gravityHistory: record.series.gravityHistory, codexHistory: record.series.byAccount ?? [], source: "page", readAt: { codex: at("codex"), claude: at("claude"), antigravity: at("antigravity") } };
 }
 
 /** The usage record in extension storage, with the home feed's load() and readCache(). */

@@ -566,3 +566,6 @@ export function createHomeFeed({ area, fetchRemote, endpoint = HOME_FEED_ENDPOIN
     },
   };
 }
+
+// T3 labels Gemini's periods simply "Weekly" and "Session".
+export const gravityGroup = w => /claude|gpt/i.test(w.label) ? "Claude / GPT" : "Gemini";
