@@ -88,16 +88,18 @@ test("background vs glass: the image and gradient are a backdrop layer; the comp
 test("content.css limits animation to task widgets and decorative captain paths", () => {
   const keyframes = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
   assert.ok(keyframes.length > 0);
-  const portraits = ["lipp-c-flow", "lipp-c-wave", "lipp-c-gesture", "lipp-c-blink"];
-  assert.deepEqual(keyframes.filter((name) => !name.startsWith("t3plus-task-")), portraits);
-  const loops = blocksFor(".lipp-s-art ").filter(({ body }) => body.includes("animation:"));
-  assert.equal(loops.length, portraits.length);
-  for (const { sel, body } of loops) {
-    assert.match(sel, /^\.lipp-s-art \.lipp-c-(flow|wave|gesture|eyes)$/);
-    assert.match(body, /animation: lipp-c-(flow|wave|gesture|blink) \d+ms step-end infinite;/);
+  const portraits = ["react", "blink", "swing", "steam", "echo", "lift", "flare", "glow"].map((n) => "lipp-c-" + n);
+  assert.deepEqual(keyframes.filter((name) => !name.startsWith("t3plus-task-")).sort(), portraits.sort());
+  const reactions = blocksFor(".lipp-s-art ").filter(({ body }) => body.includes("animation:"));
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)/);
+  assert.equal(reactions.length, portraits.length);
+  for (const { sel, body } of reactions) {
+    assert.match(sel, /^\.lipp-s-tile:hover \.lipp-s-art \.lipp-c-[a-z]+$/);
+    assert.match(body, /animation: lipp-c-[a-z]+ \d+ms (ease|cubic-bezier)/);
+    assert.doesNotMatch(body, /infinite|step-|steps\(/);
   }
   const animations = [...css.matchAll(/animation\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
-  assert.equal(animations.filter((a) => a.startsWith("lipp-c-")).length, loops.length);
+  assert.equal(animations.filter((a) => a.startsWith("lipp-c-")).length, reactions.length);
   assert.ok(animations.every((a) => a === "none" || a === "none !important" || a.startsWith("lipp-c-") || /^t3plus-task-[\w-]+( [\d.]+ms| [\w-]+(\([^)]*\))?)*$/.test(a)), animations.join(" | "));
   assert.ok(!/infinite/.test(animations.filter((a) => a.startsWith("t3plus-task-")).join(" ")), "task motion never loops");
   const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce) {\n  .t3plus-tasks-filter-pill"));

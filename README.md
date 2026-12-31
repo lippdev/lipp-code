@@ -24,7 +24,7 @@ The **Capitães** sidebar separates requests for your attention from ongoing wor
 
 Delivery stages are manual. Records and thread links stay on this device, outside appearance backups. Changing or deleting a delivery leaves T3 chats and repositories untouched.
 
-All 24 grid portraits blink and have their own pixel animations. These gestures are decorative. The status dot still shows the group's activity. Use the sliders beside **Capitães** and uncheck **Animar capitães** to keep the portraits still on this device. The grid respects reduced motion in your system settings. Small portraits in **Original** stay still.
+Hover over any of the 24 grid portraits to see a short gesture. The mug lets off steam and the octopus waves its tentacles. The animation plays once, stops when you move away and plays again when you return. The status dot still shows the group's activity. Use the sliders beside **Capitães** and uncheck **Animar capitães** to disable gestures on this device. Portraits stay still on touch screens, with reduced motion enabled and in the **Original** view.
 
 | Action | Result |
 | --- | --- |

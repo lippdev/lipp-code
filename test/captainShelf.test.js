@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { createDom, createFakeChromeStorage, settle } from "./helpers.js";
 import { createCaptainStore, COLORS, FACES, normalizeDeliveries } from "../src/captainModel.js";
 import { SPRITES } from "../src/captainSprites.js";
-import { POSES } from "../src/captainPoses.js";
+import { PORTRAITS } from "../src/captainArt.js";
+import { captainPortrait } from "../src/captainPanel.js";
 import { createCaptains } from "../src/captains.js";
 import { STORAGE_KEYS } from "../src/config.js";
 import { EXPORTED_KEYS } from "../src/backup.js";
@@ -281,31 +282,31 @@ test("all 24 bundled sprites have 14 by 13 pixels and eyes", () => {
   }
 });
 
-test("every captain has four aligned frames that leave the blink layer in place", () => {
-  assert.equal(POSES.length, SPRITES.length);
-  POSES.forEach(({ y, frames, rhythm }, i) => {
-    assert.ok(["flow", "wave", "gesture"].includes(rhythm));
-    assert.equal(frames.length, 3);
-    const base = SPRITES[i].slice(y, y + frames[0].length);
-    const eyes = (row) => row.replaceAll("#", ".");
-    assert.ok(new Set([base, ...frames].map((frame) => frame.join(""))).size >= 3, FACES[i]);
-    for (const frame of frames) {
-      assert.equal(frame.length, base.length, FACES[i]);
-      assert.ok(frame.every((row) => /^[.o#]{14}$/.test(row)), FACES[i]);
-      assert.deepEqual(frame.map(eyes), base.map(eyes), FACES[i]);
-    }
+test("all 24 detailed portraits use the same art with motion on or off", (t) => {
+  const { window } = createDom("/env1/plan", "");
+  t.after(() => window.close());
+  assert.equal(PORTRAITS.length, FACES.length);
+  PORTRAITS.forEach(({ parts }, face) => {
+    const captain = { ...studio, face };
+    const still = captainPortrait(window.document, captain);
+    const hover = captainPortrait(window.document, captain, { animate: true });
+    assert.equal(hover.querySelector("svg").getAttribute("viewBox"), "0 0 56 52");
+    assert.ok(parts.some((p) => p.kind), FACES[face]);
+    assert.equal(hover.querySelectorAll(".lipp-c-eyes").length, 1);
+    assert.equal(still.querySelector("g[class]"), null);
+    const paths = (root) => [...root.querySelectorAll("path")].map((path) => path.getAttribute("d"));
+    assert.deepEqual(paths(hover), paths(still), FACES[face]);
   });
 });
 
-test("the shelf staggers gestures, preserves the running SVG on sync and remembers static mode", async (t) => {
+test("the shelf keeps hover targets on sync and remembers static mode", async (t) => {
   const { doc, get, store, ctrl, create, press } = await fixture(t, [
     { ...studio, face: 0 }, { ...brand, face: 6 },
   ]);
   const before = await store.load();
   const [octopus, coffee] = doc.querySelectorAll(".lipp-s-art");
-  assert.ok(octopus.querySelector(".lipp-c-wave"));
-  assert.ok(coffee.querySelector(".lipp-c-flow"));
-  assert.notEqual(octopus.style.getPropertyValue("--lipp-phase"), coffee.style.getPropertyValue("--lipp-phase"));
+  assert.equal(octopus.querySelectorAll(".lipp-c-swing").length, 5);
+  assert.equal(coffee.querySelectorAll(".lipp-c-steam").length, 3);
   const eyes = coffee.querySelector(".lipp-c-eyes");
   assert.ok(eyes);
   get('[data-sidebar-row="env1:brand"]').setAttribute("aria-busy", "true");
@@ -317,7 +318,7 @@ test("the shelf staggers gestures, preserves the running SVG on sync and remembe
   check.click();
   await settle();
   assert.equal(await store.motion.load(), false);
-  assert.equal(get(".lipp-c-eyes,.lipp-c-wave,.lipp-c-flow"), null);
+  assert.equal(get(".lipp-c-eyes,.lipp-c-swing,.lipp-c-steam"), null);
   assert.equal(doc.querySelectorAll(".lipp-s-art svg").length, 2);
   ctrl.stop();
   const next = create();

@@ -2,6 +2,11 @@
 
 Lipp Code is based on dither-code 0.33.1. Earlier entries describe the upstream project.
 
+## 0.39.0 (2026-12-31)
+
+- All 24 captain portraits now use a finer 56 × 52 grid with highlights, shadows and independently moving parts. Hover over a captain to play one short gesture. Moving away stops it, and returning plays it again.
+- Portraits stay still at rest, on touch screens and with reduced motion enabled. The Original sidebar icons and saved captain profiles are unchanged.
+
 ## 0.38.0 (2026-12-31)
 
 - Replace Entrada and Agenda in the Captains sidebar with **Precisa de você** and **Entregas**. Requests for approval, questions and failures are separated from running work.

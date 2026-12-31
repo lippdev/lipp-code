@@ -159,8 +159,22 @@ with sync_playwright() as p:
     work.get_by_role('button', name='Fechar').click()
     art = page.locator('.lipp-s-art')
     eyes = art.locator('.lipp-c-eyes')
+    page.mouse.move(0, 0)
+    expect(art.locator('svg')).to_have_attribute('viewBox', '0 0 56 52')
+    expect(eyes).to_have_css('animation-name', 'none')
+    assert art.evaluate('el => el.getAnimations({subtree: true}).length') == 0
+    art.hover()
     expect(eyes).to_have_css('animation-name', 'lipp-c-blink')
-    expect(art.locator('.lipp-c-gesture')).to_have_css('animation-name', 'lipp-c-gesture')
+    expect(art.locator('.lipp-c-swing').first).to_have_css('animation-name', 'lipp-c-swing')
+    assert art.evaluate('''async el => {
+        const animations = el.getAnimations({subtree: true});
+        if (!animations.length || animations.some(a => a.effect.getTiming().iterations !== 1)) return false;
+        await Promise.all(animations.map(a => a.finished));
+        return el.matches(':hover') && el.getAnimations({subtree: true}).length === 0;
+    }''')
+    page.mouse.move(0, 0)
+    art.hover()
+    assert art.evaluate('el => el.getAnimations({subtree: true}).length') > 0
     page.emulate_media(reduced_motion='reduce')
     assert art.evaluate('el => el.getAnimations({subtree: true}).length') == 0
     page.emulate_media(reduced_motion='no-preference')
@@ -170,7 +184,7 @@ with sync_playwright() as p:
     expect(eyes).to_have_count(0)
     expect(art.locator('svg')).to_be_visible()
     motion.check()
-    expect(eyes).to_have_css('animation-name', 'lipp-c-blink')
+    expect(eyes).to_have_css('animation-name', 'none')
     panel.get_by_role('button', name='Fechar').click()
     version_row = page.locator('[data-sidebar-row="dev:version"]')
     for item in (main_row, version_row):

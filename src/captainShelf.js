@@ -46,7 +46,6 @@ export function createCaptainShelf({ doc, panel, work, snapshot, go, changeView 
   let host = null;
   let input = null;
   let flip = null;
-  let sequence = 0;
 
   function mark(node, attribute, value, seen) {
     seen.add(node);
@@ -83,8 +82,6 @@ export function createCaptainShelf({ doc, panel, work, snapshot, go, changeView 
   function makeTile(id) {
     const title = h("span", { class: "lipp-s-name" });
     const art = h("span", { class: "lipp-s-art" });
-    // Stagger duplicate characters too. Keep the phase stable across status updates.
-    art.style.setProperty("--lipp-phase", -(sequence++ * 730 % 8000) + "ms");
     const primary = h("button", { type: "button", class: "lipp-s-open" }, [art, title]);
     const count = h("span");
     const badge = h("button", { type: "button", class: "lipp-s-badge" }, [count, icon(doc, "chevron-right")]);
